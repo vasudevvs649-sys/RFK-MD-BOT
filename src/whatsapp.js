@@ -95,10 +95,7 @@ export async function startWhatsApp(userId, phoneNumber) {
         }
       }
 
-      if (
-        !requested &&
-        (connection === "connecting" || Boolean(qr))
-      ) {
+      if (!requested && qr) {
         requested = true;
 
         try {
