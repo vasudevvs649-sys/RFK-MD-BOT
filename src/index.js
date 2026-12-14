@@ -2,7 +2,7 @@
 import { Telegraf } from "telegraf";
 import dotenv from "dotenv";
 import express from "express";
-import { sendMentionAudio } from "./music.js";
+import { sendMentionAudio, setMentionAudio } from "./music.js";
 
 dotenv.config();
 
@@ -66,13 +66,19 @@ bot.command("owner", async (ctx) => {
   );
 });
 
-// Test mention audio
-bot.command("testmention", async (ctx) => {
+// Owner can set mention audio by sending an audio file
+bot.on("audio", async (ctx) => {
   if (!isOwner(ctx)) {
-    return ctx.reply("⛔ Owner only command!");
+    return ctx.reply("⛔ Only the owner can set mention audio.");
   }
 
-  await sendMentionAudio(ctx);
+  const fileId = ctx.message.audio.file_id;
+
+  setMentionAudio(fileId);
+
+  await ctx.reply(
+    "✅ RFK MD Mention Audio successfully updated!"
+  );
 });
 
 // Detect owner text mentions in groups
