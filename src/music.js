@@ -1,16 +1,15 @@
-
 import fs from "fs";
 import path from "path";
 
 const AUDIO_PATH = path.join(
   process.cwd(),
   "assets",
-  "mention.mp3"
+  "Aeroplane X Udi Udi Mashup LAXMI ENIO.m4a"
 );
 
 export async function sendMentionAudio(ctx) {
   if (!fs.existsSync(AUDIO_PATH)) {
-    return ctx.reply("⚠️ Mention audio is not uploaded yet.");
+    return ctx.reply("⚠️ Mention audio file was not found.");
   }
 
   return ctx.replyWithAudio(
