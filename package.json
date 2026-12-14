@@ -2,7 +2,7 @@
 {
   "name": "rfk-md-bot",
   "version": "1.0.0",
-  "description": "RFK MD - Cyber Ghost MD Multi-Platform Bot",
+  "description": "RFK MD Multi Platform Bot",
   "main": "src/index.js",
   "type": "module",
   "scripts": {
@@ -15,8 +15,9 @@
   "dependencies": {
     "dotenv": "^16.4.7",
     "telegraf": "^4.16.3",
-     "express": "^4.21.2"
+    "express": "^4.21.2",
     "@whiskeysockets/baileys": "^6.7.18",
-"pino": "^9.6.0"
+    "pino": "^9.6.0",
+    "mongodb": "^6.12.0"
   }
 }
