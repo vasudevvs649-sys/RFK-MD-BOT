@@ -1,23 +1,18 @@
-import fs from "fs";
-import path from "path";
 
-const AUDIO_PATH = path.join(
-  process.cwd(),
-  "assets",
-  "aeroplane.mp3"
-);
+let mentionAudioFileId = null;
+
+export function setMentionAudio(fileId) {
+  mentionAudioFileId = fileId;
+}
 
 export async function sendMentionAudio(ctx) {
-  if (!fs.existsSync(AUDIO_PATH)) {
-    return ctx.reply("⚠️ Mention audio file was not found.");
+  if (!mentionAudioFileId) {
+    return ctx.reply("⚠️ Mention audio is not set yet. Use /setaudio first.");
   }
 
-  return ctx.replyWithAudio(
-    { source: AUDIO_PATH },
-    {
-      title: "RFK MD Mention Audio",
-      performer: "Cyber Ghost MD",
-      caption: "🐉 RFK MD | Cyber Ghost MD"
-    }
-  );
+  return ctx.replyWithAudio(mentionAudioFileId, {
+    title: "RFK MD Mention Audio",
+    performer: "Cyber Ghost MD",
+    caption: "🐉 RFK MD | Cyber Ghost MD"
+  });
 }
