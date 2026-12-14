@@ -3,6 +3,7 @@ import { Telegraf } from "telegraf";
 import dotenv from "dotenv";
 import fs from "fs";
 import path from "path";
+import { sendMentionAudio } from "./music.js";
 
 dotenv.config();
 
