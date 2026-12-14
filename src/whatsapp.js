@@ -7,11 +7,6 @@ const makeWASocket =
   Baileys.default?.default ??
   Baileys.default ??
   Baileys.makeWASocket;
-const {
-  useMultiFileAuthState,
-  DisconnectReason,
-  downloadMediaMessage
-} = Baileys;
 
 const {
   useMultiFileAuthState,
