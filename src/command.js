@@ -25,7 +25,7 @@ export function registerCommands(bot, OWNER_ID) {
       "/menu - Commands\n" +
       "/ping - Bot Status\n" +
       "/owner - Owner Info\n" +
-      "/pair 91XXXXXXXXXX - Pair your WhatsApp\n" +
+      "/pair 9190748041xx - Pair your WhatsApp\n" +
       "/testmention - Test Audio\n" +
       "/setaudio - Set Mention Audio\n" +
       "/setmention - Set Mention Audio"
@@ -43,6 +43,11 @@ export function registerCommands(bot, OWNER_ID) {
   });
 
   bot.command("pair", async (ctx) => {
+    if (ctx.chat.type !== "private") {
+  return ctx.reply(
+    "⚠️ For security, use /pair only in the bot's private chat."
+  );
+    }
     const args = ctx.message.text.trim().split(/\s+/);
     const phoneNumber = (args[1] || "").replace(/\D/g, "");
 
