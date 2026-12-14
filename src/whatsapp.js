@@ -75,6 +75,37 @@ export async function startWhatsApp(userId, phoneNumber, onStatus) {
     session.socket = socket;
 
     socket.ev.on("creds.update", saveCreds);
+    socket.ev.on("messages.upsert", async ({ messages }) => {
+  for (const msg of messages) {
+    if (!msg.message || msg.key.remoteJid === "status@broadcast") {
+      continue;
+    }
+
+    const jid = msg.key.remoteJid;
+
+    const text =
+      msg.message.conversation ||
+      msg.message.extendedTextMessage?.text ||
+      "";
+
+    const command = text.trim().toLowerCase();
+
+    if (command === ".ping") {
+      await socket.sendMessage(jid, {
+        text: "🔥 RFK MD is Online!\n✅ WhatsApp Bot Working!"
+      });
+    }
+
+    if (command === ".menu") {
+      await socket.sendMessage(jid, {
+        text:
+          "🐉 RFK MD WHATSAPP MENU\n\n" +
+          ".ping - Bot Status\n" +
+          ".menu - Command Menu"
+      });
+    }
+  }
+});
 
     socket.ev.on("connection.update", async (update) => {
       if (session.closed || session.socket !== socket) return;
