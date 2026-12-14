@@ -1,8 +1,13 @@
 
-import makeWASocket, {
+import * as Baileys from "@whiskeysockets/baileys";
+
+const makeWASocket =
+  Baileys.default || Baileys.makeWASocket;
+
+const {
   useMultiFileAuthState,
   DisconnectReason
-} from "@whiskeysockets/baileys";
+} = Baileys;
 
 import P from "pino";
 import fs from "fs";
