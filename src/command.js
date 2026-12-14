@@ -63,9 +63,16 @@ export function registerCommands(bot, OWNER_ID) {
 
     try {
       const code = await startWhatsApp(
-        ctx.from.id,
-        phoneNumber
+  ctx.from.id,
+  phoneNumber,
+  async (status) => {
+    if (status === "connected") {
+      await ctx.reply(
+        "✅ WhatsApp Connected Successfully!\n🐉 RFK MD is ready!"
       );
+    }
+  }
+);
 
       if (code === "ALREADY_CONNECTED") {
         return ctx.reply("✅ WhatsApp is already connected!");
