@@ -58,11 +58,15 @@ export async function startWhatsApp(userId, phoneNumber) {
     let settled = false;
 
     const timeout = setTimeout(() => {
-      if (!settled) {
-        settled = true;
-        reject(new Error("Pairing request timed out."));
-      }
-    }, 30000);
+  if (!settled) {
+    settled = true;
+    sessions.delete(sessionId);
+    socket.end(
+      new Error("Pairing request timed out.")
+    );
+    reject(new Error("Pairing request timed out."));
+  }
+}, 30000);
 
     socket.ev.on("connection.update", async (update) => {
       const { connection, qr, lastDisconnect } = update;
