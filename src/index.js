@@ -1,8 +1,6 @@
 
 import { Telegraf } from "telegraf";
 import dotenv from "dotenv";
-import fs from "fs";
-import path from "path";
 import { sendMentionAudio } from "./music.js";
 
 dotenv.config();
@@ -11,7 +9,6 @@ const BOT_TOKEN = process.env.BOT_TOKEN;
 const OWNER_ID = Number(process.env.OWNER_ID);
 const OWNER_NAME = "Cyber Ghost MD";
 const BOT_NAME = "RFK MD";
-const AUDIO_PATH = path.join(process.cwd(), "assets", "mention.mp3");
 
 if (!BOT_TOKEN || !OWNER_ID) {
   throw new Error("BOT_TOKEN or OWNER_ID is missing in .env");
@@ -58,18 +55,7 @@ bot.command("testmention", async (ctx) => {
     return ctx.reply("⛔ Owner only command!");
   }
 
-  if (!fs.existsSync(AUDIO_PATH)) {
-    return ctx.reply("⚠️ Please upload assets/mention.mp3 first.");
-  }
-
-  await ctx.replyWithAudio(
-    { source: AUDIO_PATH },
-    {
-      title: "RFK MD Mention Audio",
-      performer: OWNER_NAME,
-      caption: "🐉 RFK MD | Cyber Ghost MD"
-    }
-  );
+  await sendMentionAudio(ctx);
 });
 
 // Detect a direct Telegram text mention of the owner.
@@ -89,7 +75,7 @@ bot.on("text", async (ctx) => {
 
   if (!mentionedOwner) return;
 
-  if (!fs.existsSync(AUDIO_PATH)) return;
+  await sendMentionAudio(ctx);
 
   try {
     await ctx.replyWithAudio(
