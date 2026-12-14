@@ -95,7 +95,24 @@ bot.catch((error) => {
   console.error("RFK MD Error:", error);
 });
 
-bot.launch();
+const app = express();
+const PORT = process.env.PORT || 3000;
+const RENDER_URL = process.env.RENDER_EXTERNAL_URL;
+
+app.use(express.json());
+
+app.use(bot.webhookCallback("/telegram"));
+
+app.listen(PORT, async () => {
+  console.log(`RFK MD server running on port ${PORT}`);
+
+  if (RENDER_URL) {
+    await bot.telegram.setWebhook(`${RENDER_URL}/telegram`);
+    console.log("RFK MD Webhook connected!");
+  } else {
+    console.error("RENDER_EXTERNAL_URL is missing!");
+  }
+});
 
 console.log("🐉 RFK MD Started Successfully!");
 
