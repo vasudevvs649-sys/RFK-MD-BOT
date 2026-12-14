@@ -4,7 +4,7 @@ import path from "path";
 const AUDIO_PATH = path.join(
   process.cwd(),
   "assets",
-  "Aeroplane X Udi Udi Mashup LAXMI ENIO.m4a"
+  "aeroplane.mp3"
 );
 
 export async function sendMentionAudio(ctx) {
