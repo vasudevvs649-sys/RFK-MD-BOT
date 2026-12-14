@@ -1,8 +1,9 @@
 
 import { Telegraf } from "telegraf";
 import dotenv from "dotenv";
-import { sendMentionAudio } from "./music.js";
 import express from "express";
+import { sendMentionAudio } from "./music.js";
+
 dotenv.config();
 
 const BOT_TOKEN = process.env.BOT_TOKEN;
@@ -10,15 +11,27 @@ const OWNER_ID = Number(process.env.OWNER_ID);
 const OWNER_NAME = "Cyber Ghost MD";
 const BOT_NAME = "RFK MD";
 
-if (!BOT_TOKEN || !OWNER_ID) {
-  throw new Error("BOT_TOKEN or OWNER_ID is missing in .env");
+if (!BOT_TOKEN || !Number.isSafeInteger(OWNER_ID) || OWNER_ID <= 0) {
+  throw new Error("BOT_TOKEN or valid OWNER_ID is missing.");
 }
 
 const bot = new Telegraf(BOT_TOKEN);
+const app = express();
 
-const isOwner = (ctx) =>
-  ctx.from?.id === OWNER_ID;
+const PORT = process.env.PORT || 3000;
+const RENDER_URL = process.env.RENDER_EXTERNAL_URL;
 
+const isOwner = (ctx) => ctx.from?.id === OWNER_ID;
+
+// Health check for Render
+app.get("/", (req, res) => {
+  res.status(200).send("RFK MD is running!");
+});
+
+app.use(express.json());
+app.use(bot.webhookCallback("/telegram"));
+
+// Start command
 bot.start(async (ctx) => {
   await ctx.reply(
     `🐉 Welcome to ${BOT_NAME}!\n\n` +
@@ -28,6 +41,7 @@ bot.start(async (ctx) => {
   );
 });
 
+// Menu command
 bot.command("menu", async (ctx) => {
   await ctx.reply(
     `🐉 ${BOT_NAME} COMMAND MENU\n\n` +
@@ -39,10 +53,12 @@ bot.command("menu", async (ctx) => {
   );
 });
 
+// Ping command
 bot.command("ping", async (ctx) => {
   await ctx.reply("🔥 RFK MD is Online!");
 });
 
+// Owner command
 bot.command("owner", async (ctx) => {
   await ctx.reply(
     `👑 Owner: ${OWNER_NAME}\n` +
@@ -50,6 +66,7 @@ bot.command("owner", async (ctx) => {
   );
 });
 
+// Test mention audio
 bot.command("testmention", async (ctx) => {
   if (!isOwner(ctx)) {
     return ctx.reply("⛔ Owner only command!");
@@ -58,63 +75,51 @@ bot.command("testmention", async (ctx) => {
   await sendMentionAudio(ctx);
 });
 
-// Detect a direct Telegram text mention of the owner.
-// Telegram text_mention entities contain the actual user ID.
+// Detect owner text mentions in groups
 bot.on("text", async (ctx) => {
   if (!ctx.chat || ctx.chat.type === "private") return;
-  if (ctx.from?.id === OWNER_ID) return;
+  if (isOwner(ctx)) return;
 
   const entities = ctx.message.entities || [];
 
   const mentionedOwner = entities.some((entity) => {
-    if (entity.type === "text_mention") {
-      return entity.user.id === OWNER_ID;
-    }
-    return false;
+    return (
+      entity.type === "text_mention" &&
+      entity.user?.id === OWNER_ID
+    );
   });
 
   if (!mentionedOwner) return;
 
-  await sendMentionAudio(ctx);
-
   try {
-    await ctx.replyWithAudio(
-      { source: AUDIO_PATH },
-      {
-        title: "RFK MD Mention Song",
-        performer: OWNER_NAME,
-        caption: `🐉 ${OWNER_NAME} | RFK MD`
-      }
-    );
+    await sendMentionAudio(ctx);
   } catch (error) {
     console.error("Mention audio error:", error);
   }
 });
 
+// Error handling
 bot.catch((error) => {
-  console.error("RFK MD Error:", error);
+  console.error("RFK MD Bot Error:", error);
 });
 
-const app = express();
-const PORT = process.env.PORT || 3000;
-const RENDER_URL = process.env.RENDER_EXTERNAL_URL;
+// Start webhook server
+const server = app.listen(PORT, async () => {
+  console.log(`🐉 ${BOT_NAME} server running on port ${PORT}`);
 
-app.use(express.json());
+  try {
+    if (!RENDER_URL) {
+      throw new Error("RENDER_EXTERNAL_URL is missing.");
+    }
 
-app.use(bot.webhookCallback("/telegram"));
-
-app.listen(PORT, async () => {
-  console.log(`RFK MD server running on port ${PORT}`);
-
-  if (RENDER_URL) {
     await bot.telegram.setWebhook(`${RENDER_URL}/telegram`);
-    console.log("RFK MD Webhook connected!");
-  } else {
-    console.error("RENDER_EXTERNAL_URL is missing!");
+
+    console.log("✅ RFK MD Telegram webhook connected!");
+  } catch (error) {
+    console.error("Webhook setup failed:", error.message);
   }
 });
 
-console.log("🐉 RFK MD Started Successfully!");
-
-process.once("SIGINT", () => bot.stop("SIGINT"));
-process.once("SIGTERM", () => bot.stop("SIGTERM"));
+process.once("SIGTERM", () => {
+  server.close();
+});
