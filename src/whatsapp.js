@@ -2,7 +2,15 @@
 import * as Baileys from "@whiskeysockets/baileys";
 
 const makeWASocket =
-  Baileys.default || Baileys.makeWASocket;
+  Baileys.default?.default ??
+  Baileys.default ??
+  Baileys.makeWASocket;
+
+if (typeof makeWASocket !== "function") {
+  throw new Error(
+    "Baileys socket export is not a function."
+  );
+}
 
 const {
   useMultiFileAuthState,
