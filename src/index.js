@@ -66,20 +66,32 @@ bot.command("owner", async (ctx) => {
   );
 });
 
-// Owner can set mention audio by sending an audio file
-bot.on("audio", async (ctx) => {
+
+// Set mention audio by replying to an audio message
+async function saveMentionAudio(ctx) {
   if (!isOwner(ctx)) {
     return ctx.reply("⛔ Only the owner can set mention audio.");
   }
 
-  const fileId = ctx.message.audio.file_id;
+  const replied = ctx.message.reply_to_message;
+  const fileId = replied?.audio?.file_id;
+
+  if (!fileId) {
+    return ctx.reply(
+      "⚠️ Reply to an audio message with /setaudio or /setmention."
+    );
+  }
 
   setMentionAudio(fileId);
 
-  await ctx.reply(
+  return ctx.reply(
     "✅ RFK MD Mention Audio successfully updated!"
   );
-});
+}
+
+bot.command("setaudio", saveMentionAudio);
+bot.command("setmention", saveMentionAudio);
+bot.hears(/^set mention$/i, saveMentionAudio);
 
 // Detect owner text mentions in groups
 bot.on("text", async (ctx) => {
