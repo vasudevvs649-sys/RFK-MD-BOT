@@ -1,5 +1,10 @@
 
-import { sendMentionAudio, setMentionAudio } from "./music.js";
+import {
+  sendMentionAudio,
+  setMentionAudio
+} from "./music.js";
+
+import { startWhatsApp } from "./whatsapp.js";
 
 export function registerCommands(bot, OWNER_ID) {
   const isOwner = (ctx) =>
@@ -9,7 +14,7 @@ export function registerCommands(bot, OWNER_ID) {
     await ctx.reply(
       "🐉 Welcome to RFK MD!\n\n" +
       "🔥 Owner: Cyber Ghost MD\n" +
-      "Type /menu to see commands."
+      "Use /menu to see commands."
     );
   });
 
@@ -20,6 +25,7 @@ export function registerCommands(bot, OWNER_ID) {
       "/menu - Commands\n" +
       "/ping - Bot Status\n" +
       "/owner - Owner Info\n" +
+      "/pair 91XXXXXXXXXX - Pair your WhatsApp\n" +
       "/testmention - Test Audio\n" +
       "/setaudio - Set Mention Audio\n" +
       "/setmention - Set Mention Audio"
@@ -32,9 +38,46 @@ export function registerCommands(bot, OWNER_ID) {
 
   bot.command("owner", async (ctx) => {
     await ctx.reply(
-      "👑 Owner: Cyber Ghost MD\n" +
-      "🐉 Bot: RFK MD"
+      "👑 Owner: Cyber Ghost MD\n🐉 Bot: RFK MD"
     );
+  });
+
+  bot.command("pair", async (ctx) => {
+    const args = ctx.message.text.trim().split(/\s+/);
+    const phoneNumber = (args[1] || "").replace(/\D/g, "");
+
+    if (!phoneNumber || phoneNumber.length < 10 ||
+        phoneNumber.length > 15) {
+      return ctx.reply(
+        "⚠️ Usage: /pair 91XXXXXXXXXX\n" +
+        "Use your own WhatsApp number with country code."
+      );
+    }
+
+    await ctx.reply("⏳ Generating your WhatsApp pairing code...");
+
+    try {
+      const code = await startWhatsApp(
+        ctx.from.id,
+        phoneNumber
+      );
+
+      if (code === "ALREADY_CONNECTED") {
+        return ctx.reply("✅ WhatsApp is already connected!");
+      }
+
+      await ctx.reply(
+        "🔐 Your WhatsApp Pairing Code:\n\n" +
+        `${code}\n\n` +
+        "Open WhatsApp → Linked Devices → Link a Device → Link with phone number.\n" +
+        "Enter this code in your own WhatsApp."
+      );
+    } catch (error) {
+      console.error("Pairing failed:", error.message);
+      await ctx.reply(
+        "❌ Pairing failed. Please check the number and try again."
+      );
+    }
   });
 
   async function saveAudio(ctx) {
@@ -43,6 +86,7 @@ export function registerCommands(bot, OWNER_ID) {
     }
 
     const audio = ctx.message.reply_to_message?.audio;
+
     if (!audio) {
       return ctx.reply(
         "⚠️ Reply to an audio message with /setaudio."
