@@ -61,7 +61,13 @@ async function start() {
 }
 
 start().catch(async (error) => {
-  console.error("Startup failed:", error.message);
+  console.error("Startup failed!");
+  console.error("Error name:", error.name);
+  console.error("Error code:", error.code);
+  console.error("Error message:", error.message);
+  console.error("Error cause:", error.cause);
+  console.error("Error stack:", error.stack);
+
   await closeDatabase().catch(() => {});
   process.exit(1);
 });
