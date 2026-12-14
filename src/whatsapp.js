@@ -1,4 +1,3 @@
-
 import * as Baileys from "@whiskeysockets/baileys";
 import P from "pino";
 import fs from "fs";
@@ -20,18 +19,16 @@ if (typeof makeWASocket !== "function") {
 
 const sessions = new Map();
 
-export async function startWhatsApp(userId, phoneNumber) {
+export async function startWhatsApp(userId, phoneNumber, onStatus) {
   const sessionId = String(userId);
   const number = String(phoneNumber).replace(/\D/g, "");
 
   if (number.length < 10 || number.length > 15) {
-    throw new Error("Invalid phone number format.");
+    throw new Error("Invalid phone number.");
   }
 
   if (sessions.has(sessionId)) {
-    throw new Error(
-      "A pairing session is already running. Wait before retrying."
-    );
+    throw new Error("A WhatsApp session is already running.");
   }
 
   const sessionDir = path.join("sessions", sessionId);
@@ -40,86 +37,156 @@ export async function startWhatsApp(userId, phoneNumber) {
   const { state, saveCreds } =
     await useMultiFileAuthState(sessionDir);
 
-  if (state.creds.registered) {
-    return "ALREADY_CONNECTED";
-  }
+  const session = {
+    socket: null,
+    retries: 0,
+    closed: false,
+    pairingRequested: false,
+    pairingResolved: false,
+    resolvePairing: null,
+    rejectPairing: null,
+    timeout: null
+  };
 
-  const socket = makeWASocket({
-    auth: state,
-    logger: P({ level: "silent" }),
-    printQRInTerminal: false
-  });
+  sessions.set(sessionId, session);
 
-  sessions.set(sessionId, socket);
-  socket.ev.on("creds.update", saveCreds);
+  const cleanup = () => {
+    session.closed = true;
+    clearTimeout(session.timeout);
 
-  return new Promise((resolve, reject) => {
-    let requested = false;
-    let settled = false;
+    if (sessions.get(sessionId) === session) {
+      sessions.delete(sessionId);
+    }
 
-    const timeout = setTimeout(() => {
-  if (!settled) {
-    settled = true;
-    sessions.delete(sessionId);
-    socket.end(
-      new Error("Pairing request timed out.")
-    );
-    reject(new Error("Pairing request timed out."));
-  }
-}, 30000);
+    try {
+      session.socket?.end();
+    } catch {}
+  };
+
+  const connect = () => {
+    if (session.closed) return;
+
+    const socket = makeWASocket({
+      auth: state,
+      logger: P({ level: "silent" }),
+      printQRInTerminal: false
+    });
+
+    session.socket = socket;
+
+    socket.ev.on("creds.update", saveCreds);
 
     socket.ev.on("connection.update", async (update) => {
+      if (session.closed || session.socket !== socket) return;
+
       const { connection, qr, lastDisconnect } = update;
 
       if (connection === "open") {
+        session.retries = 0;
         console.log(`WhatsApp connected: ${sessionId}`);
+
+        if (typeof onStatus === "function") {
+          try {
+            await onStatus("connected");
+          } catch (error) {
+            console.error("Status notification failed:", error.message);
+          }
+        }
       }
 
       if (connection === "close") {
-        sessions.delete(sessionId);
-
         const statusCode =
           lastDisconnect?.error?.output?.statusCode;
 
         console.log(
-          `WhatsApp connection closed: ${sessionId}, status: ${statusCode}`
+          `WhatsApp disconnected: ${sessionId}, status: ${statusCode}`
         );
 
-        if (!settled) {
-          settled = true;
-          clearTimeout(timeout);
-          reject(
-            lastDisconnect?.error ||
-            new Error("WhatsApp connection closed.")
-          );
+        if (statusCode === DisconnectReason.loggedOut) {
+          cleanup();
+
+          if (!session.pairingResolved) {
+            session.rejectPairing?.(
+              new Error("WhatsApp logged out.")
+            );
+          }
+
+          return;
         }
 
-        if (statusCode === DisconnectReason.loggedOut) {
-          console.log("WhatsApp session logged out.");
+        if (session.retries >= 5) {
+          cleanup();
+
+          if (!session.pairingResolved) {
+            session.rejectPairing?.(
+              new Error("WhatsApp reconnect attempts failed.")
+            );
+          }
+
+          return;
         }
+
+        session.retries++;
+
+        const delay =
+          statusCode === DisconnectReason.restartRequired
+            ? 1000
+            : Math.min(session.retries * 2000, 10000);
+
+        setTimeout(() => {
+          if (!session.closed && session.socket === socket) {
+            connect();
+          }
+        }, delay);
       }
 
-      if (!requested && qr) {
-        requested = true;
+      if (
+        !session.pairingRequested &&
+        qr &&
+        !state.creds.registered
+      ) {
+        session.pairingRequested = true;
 
         try {
           const code = await socket.requestPairingCode(number);
 
-          if (!settled) {
-            settled = true;
-            clearTimeout(timeout);
-            resolve(code);
+          if (!session.closed && !session.pairingResolved) {
+            session.pairingResolved = true;
+            clearTimeout(session.timeout);
+            session.resolvePairing(code);
           }
         } catch (error) {
-          sessions.delete(sessionId);
+          cleanup();
 
-          if (!settled) {
-            settled = true;
-            clearTimeout(timeout);
-            reject(error);
+          if (!session.pairingResolved) {
+            session.pairingResolved = true;
+            session.rejectPairing(error);
           }
         }
       }
     });
+  };
+
+  if (state.creds.registered) {
+    session.pairingResolved = true;
+    connect();
+    return "ALREADY_CONNECTED";
+  }
+
+  const pairingPromise = new Promise((resolve, reject) => {
+    session.resolvePairing = resolve;
+    session.rejectPairing = reject;
+
+    session.timeout = setTimeout(() => {
+      if (!session.pairingResolved) {
+        cleanup();
+        session.pairingResolved = true;
+        reject(new Error("Pairing code request timed out."));
+      }
+    }, 60000);
   });
+
+  connect();
+
+  return pairingPromise;
 }
