@@ -443,6 +443,16 @@ case ".quote":
     "🐉 RFK MD | CYBER GHOST MD"
   );
   break;
+              
+case ".dice": {
+  const result = Math.floor(Math.random() * 6) + 1;
+
+  await sendText(
+    `🎲 DICE ROLL\n\nResult: ${result}\n🐉 RFK MD`
+  );
+  break;
+}
+
 
             default:
               // Other requested commands will be connected to their
