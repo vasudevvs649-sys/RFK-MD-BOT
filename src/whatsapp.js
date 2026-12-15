@@ -416,7 +416,14 @@ case ".speed": {
                 });
               }
               break;
-
+              
+case ".joke":
+  await sendText(
+    "😂 Programmer: My code works!\n" +
+    "🤖 Bot: Then why are you still debugging?\n" +
+    "💻 Programmer: That's the mystery!"
+  );
+  break;
             case ".tagall":
               await handleTagAll(socket, jid, msg);
               break;
