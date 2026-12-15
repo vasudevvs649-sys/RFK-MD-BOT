@@ -435,6 +435,15 @@ case ".joke":
     "💻 Programmer: That's the mystery!"
   );
   break;
+              
+case ".quote":
+  await sendText(
+    "💜 DAILY QUOTE\n\n" +
+    "\"Small steps every day lead to big results.\"\n\n" +
+    "🐉 RFK MD | CYBER GHOST MD"
+  );
+  break;
+
             default:
               // Other requested commands will be connected to their
               // real implementations in the next integration stage.
