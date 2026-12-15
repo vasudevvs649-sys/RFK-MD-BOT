@@ -26,6 +26,7 @@ const BOT_NAME = "RFK MD";
 const BRAND_NAME = "CYBER GHOST MD";
 const REPO_URL = "https://github.com/vasudevvs649-sys/RFK-MD-BOT";
 const START_TIME = Date.now();
+const userPrefixes = new Map();
  
 export const MENU_TEXT = `
 ╔══════════════════════════╗
@@ -452,6 +453,43 @@ case ".dice": {
   );
   break;
 }
+              
+case ".flip": {
+  const result = Math.random() < 0.5 ? "HEADS 🪙" : "TAILS 🪙";
+
+  await sendText(
+    `🪙 COIN FLIP\n\nResult: ${result}\n🐉 RFK MD`
+  );
+  break;
+case ".meme":
+  await sendText(
+    "😂 PROGRAMMER MEME\n\n" +
+    "Me: Just one small code change.\n" +
+    "Also me: 47 errors later... 💀\n\n" +
+    "🐉 RFK MD | CYBER GHOST MD"
+  );
+  break;
+              
+case ".settings":
+  if (!msg.key.fromMe) {
+    await sendText("⛔ Owner only command.");
+    break;
+  }
+
+  await sendText(
+    "⚙️ RFK MD SETTINGS\n\n" +
+    "🐉 Bot: RFK MD\n" +
+    "💜 Brand: CYBER GHOST MD\n" +
+    "🔊 Mention Audio: Available\n" +
+    "📱 Platform: WhatsApp\n" +
+    "🔒 Session: Private"
+  );
+  break;
+
+  }
+
+
+
 
 
             default:
