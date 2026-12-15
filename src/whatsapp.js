@@ -25,6 +25,7 @@ if (typeof downloadMediaMessage !== "function") {
 }
 
 const sessions = new Map();
+const startingSessions = new Set();
 const tagCooldowns = new Map();
 const userPrefixes = new Map();
 
