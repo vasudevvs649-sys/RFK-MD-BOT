@@ -69,7 +69,7 @@ export async function useMongoAuthState(userId) {
         let value = stored.get(keyId) ?? null;
 
         if (type === "app-state-sync-key" && value) {
-          value = proto.Message.AppStateSyncKeyData.create(value);
+          value = proto.Message.AppStateSyncKeyData.fromObject(value);
         }
 
         result[keyId] = value;
