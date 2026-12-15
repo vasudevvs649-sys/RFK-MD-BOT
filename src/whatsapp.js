@@ -427,7 +427,14 @@ case ".joke":
             case ".tagall":
               await handleTagAll(socket, jid, msg);
               break;
-
+              
+case ".joke":
+  await sendText(
+    "😂 Programmer: My code works!\n" +
+    "🤖 Bot: Then why are you still debugging?\n" +
+    "💻 Programmer: That's the mystery!"
+  );
+  break;
             default:
               // Other requested commands will be connected to their
               // real implementations in the next integration stage.
