@@ -7,6 +7,7 @@ import {
   connectDatabase,
   closeDatabase
 } from "./database.js";
+import { restoreWhatsAppSessions } from "./whatsapp.js";
 
 dotenv.config();
 
@@ -42,6 +43,17 @@ let server;
 
 async function start() {
   await connectDatabase(MONGODB_URI);
+
+  console.log("✅ MongoDB connected.");
+
+  try {
+    await restoreWhatsAppSessions();
+  } catch (error) {
+    console.error(
+      "❌ WhatsApp session recovery failed:",
+      error.message
+    );
+  }
 
   server = app.listen(PORT, async () => {
     console.log(`${BOT_NAME} running on port ${PORT}`);
