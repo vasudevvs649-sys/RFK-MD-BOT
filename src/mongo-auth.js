@@ -149,3 +149,11 @@ export async function useMongoAuthState(userId) {
     saveCreds
   };
 }
+export async function listSavedWhatsAppUserIds() {
+  const collection = await getAuthCollection();
+
+  return collection.distinct("userId", {
+    type: "creds",
+    keyId: "main"
+  });
+}
