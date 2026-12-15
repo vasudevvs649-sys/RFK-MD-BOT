@@ -872,7 +872,15 @@ case ".list":
     }, 60000);
   });
 
+  try {
   connect();
+} catch (error) {
+  cleanup();
 
-  return pairingPromise;
+  if (!session.pairingResolved) {
+    session.pairingResolved = true;
+    session.rejectPairing?.(error);
+  }
+
+return pairingPromise;
 }
