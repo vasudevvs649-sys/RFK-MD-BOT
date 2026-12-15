@@ -282,11 +282,20 @@ export async function startWhatsApp(userId, phoneNumber, onStatus) {
               await sendText(`⏱️ Runtime: ${formatUptime(Date.now() - START_TIME)}`);
               break;
 
-            case ".speed": {
-              const start = Date.now();
-              await sendText(`⚡ Response speed: ${Date.now() - start} ms`);
-              break;
-            }
+            
+case ".speed": {
+  const start = Date.now();
+
+  await socket.sendMessage(jid, {
+    text: "⚡ RFK MD Speed Test"
+  });
+
+  const latency = Date.now() - start;
+
+  await sendText(`🚀 Response Latency: ${latency} ms`);
+  break;
+}
+
 
             case ".platform":
               await sendText(
