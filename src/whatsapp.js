@@ -27,48 +27,54 @@ const BOT_NAME = "RFK MD";
 const BRAND_NAME = "CYBER GHOST MD";
 const REPO_URL = "https://github.com/vasudevvs649-sys/RFK-MD-BOT";
 const START_TIME = Date.now();
-
+ 
 export const MENU_TEXT = `
 ╔══════════════════════════╗
        🐉 RFK MD BOT
    💜 CYBER GHOST MD 💜
 ╚══════════════════════════╝
 
-       ⚡ MAIN MENU ⚡
+          ⚡ MAIN MENU ⚡
 
 ┌─────────────┬─────────────┐
-│ ⚙️ GENERAL  │ 🎵 MEDIA    │
+│ ⚙️ GENERAL  │ 🔊 AUDIO    │
 ├─────────────┼─────────────┤
 │ .ping       │ .setaudio   │
 │ .alive      │ .setmention │
-│ .menu       │ .testmention│
-│ .owner      │ .song       │
+│ .runtime    │ .testmention│
+│ .speed      │             │
+│ .menu       │             │
+│ .owner      │             │
 ├─────────────┼─────────────┤
 │ 🛠️ UTILITY  │ 🎮 FUN      │
 ├─────────────┼─────────────┤
 │ .info       │ .joke       │
-│ .stats      │ .quote      │
-│ .help       │ .meme       │
+│ .repo       │ .quote      │
+│ .privacy    │ .meme       │
+│ .platform   │ .dice       │
+│ .help       │ .flip       │
 ├─────────────┼─────────────┤
-│ 👑 ADMIN    │ 🔥 OWNER    │
+│ 👑 GROUP    │ 🔥 OWNER    │
 ├─────────────┼─────────────┤
-│ .groupinfo  │ .broadcast  │
-│ .admins     │ .settings   │
-│ .tagall     │ .restart    │
+│ .groupid    │ .settings   │
+│ .groupinfo  │ .restart    │
+│ .admins     │ .setprefix  │
+│ .tagall     │ .setmode    │
 └─────────────┴─────────────┘
 
 💜 POWERED BY CYBER GHOST MD
-       ⚡ RFK MD ⚡
+          ⚡ RFK MD ⚡
 `;
 
 export const MENU_CATEGORIES = {
-  general: [".ping", ".alive", ".menu", ".owner"],
-  media: [".setaudio", ".setmention", ".testmention", ".song"],
-  utility: [".info", ".stats", ".help"],
-  fun: [".joke", ".quote", ".meme"],
-  admin: [".groupinfo", ".admins", ".tagall"],
-  owner: [".broadcast", ".settings", ".restart"]
+  general: [".ping", ".alive", ".runtime", ".speed", ".menu", ".owner"],
+  audio: [".setaudio", ".setmention", ".testmention"],
+  utility: [".info", ".repo", ".privacy", ".platform", ".help"],
+  fun: [".joke", ".quote", ".meme", ".dice", ".flip"],
+  group: [".groupid", ".groupinfo", ".admins", ".tagall"],
+  owner: [".settings", ".restart", ".setprefix", ".setmode"]
 };
+
 
 function getMessageText(message) {
   return (
