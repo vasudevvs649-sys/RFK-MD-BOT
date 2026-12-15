@@ -287,15 +287,29 @@ if (existingSession) {
     );
   }
 }
+if (startingSessions.has(sessionId)) {
+  throw new Error("A WhatsApp pairing request is already starting. Please wait.");
+}
 
+startingSessions.add(sessionId);
   const sessionDir = path.join("sessions", sessionId);
   fs.mkdirSync(sessionDir, { recursive: true });
 
   const audioPath = path.join(sessionDir, "mention-audio");
   const audioMetaPath = path.join(sessionDir, "mention-audio.json");
 
-  const { state, saveCreds } =
-    await useMultiFileAuthState(sessionDir);
+  let authState;
+
+try {
+  authState = await useMultiFileAuthState(sessionDir);
+} catch (error) {
+  startingSessions.delete(sessionId);
+  throw error;
+}
+
+startingSessions.delete(sessionId);
+
+const { state, saveCreds } = authState;
 
   const session = {
     socket: null,
