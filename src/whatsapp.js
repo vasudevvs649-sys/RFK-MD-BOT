@@ -498,6 +498,50 @@ case ".settings":
 
   }
 
+case ".setprefix": {
+  if (!msg.key.fromMe) {
+    await sendText("⛔ Owner only command.");
+    break;
+  }
+
+  const newPrefix = args[0];
+
+  if (!newPrefix || newPrefix.length > 3 || /\s/.test(newPrefix)) {
+    await sendText("⚠️ Usage: .setprefix !");
+    break;
+  }
+
+  userPrefixes.set(sessionId, newPrefix);
+
+  await sendText(
+    `✅ Prefix updated successfully!\n\nNew prefix: ${newPrefix}\nExample: ${newPrefix}ping`
+  );
+  break;
+}
+
+
+case ".setmode": {
+  if (!msg.key.fromMe) {
+    await sendText("⛔ Owner only command.");
+    break;
+  }
+
+  const mode = args[0]?.toLowerCase();
+
+  if (!["public", "private"].includes(mode)) {
+    await sendText(
+      "⚙️ Usage:\n.setmode public\n.setmode private"
+    );
+    break;
+  }
+
+  session.mode = mode;"public",
+
+  await sendText(
+    `✅ Bot mode updated!\n\nMode: ${mode.toUpperCase()}`
+  );
+  break;
+}
 
 
 
