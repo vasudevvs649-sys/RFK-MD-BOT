@@ -149,6 +149,7 @@ export async function useMongoAuthState(userId) {
     saveCreds
   };
 }
+
 export async function listSavedWhatsAppUserIds() {
   const collection = await getAuthCollection();
 
@@ -156,4 +157,21 @@ export async function listSavedWhatsAppUserIds() {
     type: "creds",
     keyId: "main"
   });
+}
+
+/* DELETE ONE USER'S WHATSAPP SESSION */
+
+export async function deleteMongoAuthState(userId) {
+  const id = String(userId);
+  const collection = await getAuthCollection();
+
+  const result = await collection.deleteMany({
+    userId: id
+  });
+
+  console.log(
+    `🗑️ WhatsApp auth removed for user ${id}: ${result.deletedCount} records`
+  );
+
+  return result.deletedCount;
 }
