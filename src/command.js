@@ -5,6 +5,7 @@ import {
 } from "./music.js";
 
 import { startWhatsApp } from "./whatsapp.js";
+import { sendTelegramMenu } from "./menu.js";
 
 export function registerCommands(bot, OWNER_ID) {
   const isOwner = (ctx) =>
@@ -19,17 +20,14 @@ export function registerCommands(bot, OWNER_ID) {
   });
 
   bot.command("menu", async (ctx) => {
-    await ctx.reply(
-      "🐉 RFK MD COMMAND MENU\n\n" +
-      "/start - Start Bot\n" +
-      "/menu - Commands\n" +
-      "/ping - Bot Status\n" +
-      "/owner - Owner Info\n" +
-      "/pair 9190748041xx - Pair your WhatsApp\n" +
-      "/testmention - Test Audio\n" +
-      "/setaudio - Set Mention Audio\n" +
-      "/setmention - Set Mention Audio"
-    );
+    try {
+      await sendTelegramMenu(ctx);
+    } catch (error) {
+      console.error("Telegram menu error:", error.message);
+      await ctx.reply(
+        "❌ Could not load menu image. Please try again."
+      );
+    }
   });
 
   bot.command("ping", async (ctx) => {
@@ -44,15 +42,19 @@ export function registerCommands(bot, OWNER_ID) {
 
   bot.command("pair", async (ctx) => {
     if (ctx.chat.type !== "private") {
-  return ctx.reply(
-    "⚠️ For security, use /pair only in the bot's private chat."
-  );
+      return ctx.reply(
+        "⚠️ For security, use /pair only in the bot's private chat."
+      );
     }
+
     const args = ctx.message.text.trim().split(/\s+/);
     const phoneNumber = (args[1] || "").replace(/\D/g, "");
 
-    if (!phoneNumber || phoneNumber.length < 10 ||
-        phoneNumber.length > 15) {
+    if (
+      !phoneNumber ||
+      phoneNumber.length < 10 ||
+      phoneNumber.length > 15
+    ) {
       return ctx.reply(
         "⚠️ Usage: /pair 91XXXXXXXXXX\n" +
         "Use your own WhatsApp number with country code."
@@ -63,16 +65,16 @@ export function registerCommands(bot, OWNER_ID) {
 
     try {
       const code = await startWhatsApp(
-  ctx.from.id,
-  phoneNumber,
-  async (status) => {
-    if (status === "connected") {
-      await ctx.reply(
-        "✅ WhatsApp Connected Successfully!\n🐉 RFK MD is ready!"
+        ctx.from.id,
+        phoneNumber,
+        async (status) => {
+          if (status === "connected") {
+            await ctx.reply(
+              "✅ WhatsApp Connected Successfully!\n🐉 RFK MD is ready!"
+            );
+          }
+        }
       );
-    }
-  }
-);
 
       if (code === "ALREADY_CONNECTED") {
         return ctx.reply("✅ WhatsApp is already connected!");
