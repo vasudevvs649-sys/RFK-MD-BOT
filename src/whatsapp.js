@@ -271,13 +271,7 @@ async function handleTagAll(socket, jid, msg) {
   });
 }
 
-export async function startWhatsApp( 
-  userId,
-  phoneNumber,
-  onStatus,
-  { restoreOnly = false } = {}
-) {
-  export async function restoreWhatsAppSessions() {
+export async function restoreWhatsAppSessions() {
   const userIds = await listSavedWhatsAppUserIds();
 
   console.log(
@@ -305,7 +299,7 @@ export async function startWhatsApp(
   }
 
   console.log("✅ WhatsApp session recovery scan completed.");
-  }
+}
   const sessionId = String(userId);
   const number = String(phoneNumber || "").replace(/\D/g, "");
 
