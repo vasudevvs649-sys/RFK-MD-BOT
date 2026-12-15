@@ -292,15 +292,16 @@ if (startingSessions.has(sessionId)) {
 }
 
 startingSessions.add(sessionId);
-  const sessionDir = path.join("sessions", sessionId);
-  fs.mkdirSync(sessionDir, { recursive: true });
+  
+const sessionDir = path.join("sessions", sessionId);
 
-  const audioPath = path.join(sessionDir, "mention-audio");
-  const audioMetaPath = path.join(sessionDir, "mention-audio.json");
+const audioPath = path.join(sessionDir, "mention-audio");
+const audioMetaPath = path.join(sessionDir, "mention-audio.json");
 
-  let authState;
+let authState;
 
 try {
+  fs.mkdirSync(sessionDir, { recursive: true });
   authState = await useMultiFileAuthState(sessionDir);
 } catch (error) {
   startingSessions.delete(sessionId);
@@ -310,6 +311,7 @@ try {
 startingSessions.delete(sessionId);
 
 const { state, saveCreds } = authState;
+
 
   const session = {
     socket: null,
