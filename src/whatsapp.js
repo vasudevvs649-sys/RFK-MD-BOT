@@ -1,3 +1,4 @@
+
 import * as Baileys from "@whiskeysockets/baileys";
 import P from "pino";
 import fs from "fs";
@@ -5,7 +6,8 @@ import path from "path";
 import { sendWhatsAppMenu } from "./menu.js";
 import {
   useMongoAuthState,
-  listSavedWhatsAppUserIds
+  listSavedWhatsAppUserIds,
+  deleteMongoAuthState
 } from "./mongo-auth.js";
 
 const makeWASocket =
@@ -838,6 +840,15 @@ export async function startWhatsApp(
 
         if (statusCode === DisconnectReason.loggedOut) {
           cleanup();
+
+          try {
+            await deleteMongoAuthState(sessionId);
+          } catch (error) {
+            console.error(
+              `❌ Could not delete logged-out session for ${sessionId}:`,
+              error.message
+            );
+          }
 
           if (!session.pairingResolved) {
             session.pairingResolved = true;
