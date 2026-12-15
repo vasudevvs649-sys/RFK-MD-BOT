@@ -4,7 +4,10 @@ import P from "pino";
 import fs from "fs";
 import path from "path";
 import { sendWhatsAppMenu } from "./menu.js";
-import { useMongoAuthState } from "./mongo-auth.js";
+import {
+  useMongoAuthState,
+  listSavedWhatsAppUserIds
+} from "./mongo-auth.js";
 
 const makeWASocket =
   Baileys.default?.default ??
@@ -268,11 +271,45 @@ async function handleTagAll(socket, jid, msg) {
   });
 }
 
-export async function startWhatsApp(userId, phoneNumber, onStatus) {
-  const sessionId = String(userId);
-  const number = String(phoneNumber).replace(/\D/g, "");
+export async function startWhatsApp( 
+  userId,
+  phoneNumber,
+  onStatus,
+  { restoreOnly = false } = {}
+) {
+  export async function restoreWhatsAppSessions() {
+  const userIds = await listSavedWhatsAppUserIds();
 
-  if (number.length < 10 || number.length > 15) {
+  console.log(
+    `🔄 Restoring ${userIds.length} WhatsApp sessions...`
+  );
+
+  for (const userId of userIds) {
+    try {
+      const result = await startWhatsApp(
+        userId,
+        "",
+        undefined,
+        { restoreOnly: true }
+      );
+
+      if (result === "ALREADY_CONNECTED") {
+        console.log(`✅ Session restored: ${userId}`);
+      }
+    } catch (error) {
+      console.error(
+        `❌ Session restore failed for ${userId}:`,
+        error.message
+      );
+    }
+  }
+
+  console.log("✅ WhatsApp session recovery scan completed.");
+  }
+  const sessionId = String(userId);
+  const number = String(phoneNumber || "").replace(/\D/g, "");
+
+  if (!restoreOnly && (number.length < 10 || number.length > 15)) {
     throw new Error("Invalid phone number.");
   }
 
@@ -311,7 +348,9 @@ try {
 startingSessions.delete(sessionId);
 
 const { state, saveCreds } = authState;
-
+if (restoreOnly && !state.creds.registered) {
+  return "NOT_REGISTERED";
+  }
 
   const session = {
     socket: null,
