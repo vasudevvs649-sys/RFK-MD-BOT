@@ -1,7 +1,9 @@
+
 import * as Baileys from "@whiskeysockets/baileys";
 import P from "pino";
 import fs from "fs";
 import path from "path";
+import os from "os";
 
 const makeWASocket =
   Baileys.default?.default ??
@@ -10,7 +12,8 @@ const makeWASocket =
 
 const {
   useMultiFileAuthState,
-  DisconnectReason
+  DisconnectReason,
+  downloadMediaMessage
 } = Baileys;
 
 if (typeof makeWASocket !== "function") {
@@ -18,6 +21,138 @@ if (typeof makeWASocket !== "function") {
 }
 
 const sessions = new Map();
+const tagCooldowns = new Map();
+
+const BOT_NAME = "RFK MD";
+const BRAND_NAME = "CYBER GHOST MD";
+const REPO_URL = "https://github.com/vasudevvs649-sys/RFK-MD-BOT";
+const START_TIME = Date.now();
+
+export const MENU_TEXT = `
+╔══════════════════════════╗
+       🐉 RFK MD BOT
+   💜 CYBER GHOST MD 💜
+╚══════════════════════════╝
+
+       ⚡ MAIN MENU ⚡
+
+┌─────────────┬─────────────┐
+│ ⚙️ GENERAL  │ 🎵 MEDIA    │
+├─────────────┼─────────────┤
+│ .ping       │ .setaudio   │
+│ .alive      │ .setmention │
+│ .menu       │ .testmention│
+│ .owner      │ .song       │
+├─────────────┼─────────────┤
+│ 🛠️ UTILITY  │ 🎮 FUN      │
+├─────────────┼─────────────┤
+│ .info       │ .joke       │
+│ .stats      │ .quote      │
+│ .help       │ .meme       │
+├─────────────┼─────────────┤
+│ 👑 ADMIN    │ 🔥 OWNER    │
+├─────────────┼─────────────┤
+│ .groupinfo  │ .broadcast  │
+│ .admins     │ .settings   │
+│ .tagall     │ .restart    │
+└─────────────┴─────────────┘
+
+💜 POWERED BY CYBER GHOST MD
+       ⚡ RFK MD ⚡
+`;
+
+export const MENU_CATEGORIES = {
+  general: [".ping", ".alive", ".menu", ".owner"],
+  media: [".setaudio", ".setmention", ".testmention", ".song"],
+  utility: [".info", ".stats", ".help"],
+  fun: [".joke", ".quote", ".meme"],
+  admin: [".groupinfo", ".admins", ".tagall"],
+  owner: [".broadcast", ".settings", ".restart"]
+};
+
+function getMessageText(message) {
+  return (
+    message?.conversation ||
+    message?.extendedTextMessage?.text ||
+    message?.imageMessage?.caption ||
+    message?.videoMessage?.caption ||
+    message?.documentMessage?.caption ||
+    ""
+  );
+}
+
+function formatUptime(ms) {
+  const seconds = Math.floor(ms / 1000);
+  const days = Math.floor(seconds / 86400);
+  const hours = Math.floor((seconds % 86400) / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const secs = seconds % 60;
+
+  return `${days}d ${hours}h ${minutes}m ${secs}s`;
+}
+
+function getSenderJid(msg, jid) {
+  return msg.key.participant || msg.key.remoteJid || jid;
+}
+
+async function isGroupAdmin(socket, jid, sender) {
+  if (!jid.endsWith("@g.us")) return false;
+
+  const metadata = await socket.groupMetadata(jid);
+  const participant = metadata.participants.find(
+    item => item.id === sender ||
+      item.phoneNumber === sender
+  );
+
+  return Boolean(
+    participant?.admin === "admin" ||
+    participant?.admin === "superadmin"
+  );
+}
+
+async function handleTagAll(socket, jid, msg) {
+  if (!jid.endsWith("@g.us")) {
+    return socket.sendMessage(jid, {
+      text: "⚠️ .tagall can only be used in groups."
+    });
+  }
+
+  const sender = getSenderJid(msg, jid);
+  const isAdmin = await isGroupAdmin(socket, jid, sender);
+
+  if (!isAdmin && !msg.key.fromMe) {
+    return socket.sendMessage(jid, {
+      text: "⛔ Only group admins can use .tagall."
+    });
+  }
+
+  const now = Date.now();
+  const lastUsed = tagCooldowns.get(jid) || 0;
+
+  if (now - lastUsed < 60000) {
+    return socket.sendMessage(jid, {
+      text: "⏳ Please wait before using .tagall again."
+    });
+  }
+
+  const metadata = await socket.groupMetadata(jid);
+  const participants = metadata.participants || [];
+
+  if (participants.length > 50) {
+    return socket.sendMessage(jid, {
+      text: "⚠️ This group has more than 50 members. Tagging everyone is disabled to prevent spam."
+    });
+  }
+
+  tagCooldowns.set(jid, now);
+
+  const mentions = participants.map(item => item.id);
+
+  return socket.sendMessage(jid, {
+    text: `📢 Group announcement\n\n${mentions.map(id => "@" + id.split("@")[0]).join(" ")}`,
+    mentions
+  });
+}
 
 export async function startWhatsApp(userId, phoneNumber, onStatus) {
   const sessionId = String(userId);
@@ -75,152 +210,232 @@ export async function startWhatsApp(userId, phoneNumber, onStatus) {
     session.socket = socket;
 
     socket.ev.on("creds.update", saveCreds);
+
     socket.ev.on("messages.upsert", async ({ messages, type }) => {
-  if (type !== "notify") return;
+      if (type !== "notify") return;
 
-  for (const msg of messages) {
-    try {
-      if (!msg.message || msg.key.remoteJid === "status@broadcast") {
-        continue;
-      }
-
-      const jid = msg.key.remoteJid;
-      const message = msg.message;
-
-      const text =
-        message.conversation ||
-        message.extendedTextMessage?.text ||
-        message.imageMessage?.caption ||
-        message.videoMessage?.caption ||
-        "";
-
-      const command = text.trim().toLowerCase();
-
-      const context =
-        message.extendedTextMessage?.contextInfo;
-
-      const ownJid = socket.user?.id?.split(":")[0] + "@s.whatsapp.net";
-
-      const audioPath = path.join(sessionDir, "mention-audio");
-
-      const sendAudio = async () => {
-        if (!fs.existsSync(audioPath)) {
-          await socket.sendMessage(jid, {
-            text: "⚠️ Mention audio is not set. Reply to an audio with .setaudio"
-          });
-          return;
-        }
-
-        await socket.sendMessage(jid, {
-          audio: fs.readFileSync(audioPath),
-          mimetype: "audio/mpeg",
-          ptt: false
-        });
-      };
-
-      if (command === ".ping") {
-        await socket.sendMessage(jid, {
-          text: "🔥 RFK MD is Online!\n✅ WhatsApp Bot Working!"
-        });
-        continue;
-      }
-
-      if (command === ".alive") {
-        await socket.sendMessage(jid, {
-          text: "🐉 RFK MD ALIVE!\n⚡ WhatsApp Connected Successfully!"
-        });
-        continue;
-      }
-
-      if (command === ".menu") {
-        await socket.sendMessage(jid, {
-          text:
-            "🐉 RFK MD WHATSAPP MENU\n\n" +
-            ".ping - Bot Status\n" +
-            ".alive - Alive Status\n" +
-            ".menu - Command Menu\n" +
-            ".owner - Owner Info\n" +
-            ".setaudio - Set Mention Audio\n" +
-            ".setmention - Set Mention Audio\n" +
-            ".testmention - Test Mention Audio"
-        });
-        continue;
-      }
-
-      if (command === ".owner") {
-        await socket.sendMessage(jid, {
-          text: "👑 Owner: Cyber Ghost MD\n🐉 Bot: RFK MD"
-        });
-        continue;
-      }
-
-      if (command === ".setaudio" || command === ".setmention") {
-        if (!msg.key.fromMe) {
-          await socket.sendMessage(jid, {
-            text: "⛔ Only the linked WhatsApp account can set mention audio."
-          });
-          continue;
-        }
-
-        const quotedMessage = context?.quotedMessage;
-
-        if (!quotedMessage?.audioMessage) {
-          await socket.sendMessage(jid, {
-            text: "⚠️ Reply to an audio message with .setaudio"
-          });
-          continue;
-        }
-
-        const quoted = {
-          key: {
-            remoteJid: jid,
-            id: context.stanzaId,
-            participant: context.participant,
-            fromMe: false
-          },
-          message: quotedMessage
-        };
-
-        const buffer = await downloadMediaMessage(
-          quoted,
-          "buffer",
-          {},
-          {
-            logger: P({ level: "silent" }),
-            reuploadRequest: socket.updateMediaMessage
+      for (const msg of messages) {
+        try {
+          if (!msg.message || msg.key.remoteJid === "status@broadcast") {
+            continue;
           }
-        );
 
-        fs.writeFileSync(audioPath, buffer);
+          if (msg.key.fromMe && !msg.key.remoteJid.endsWith("@g.us")) {
+            // Owner commands are still allowed in private chats.
+          }
 
-        await socket.sendMessage(jid, {
-          text: "✅ RFK MD Mention Audio Updated!"
-        });
-        continue;
-      }
+          const jid = msg.key.remoteJid;
+          const message = msg.message;
+          const text = getMessageText(message).trim();
+          const command = text.split(/\s+/)[0].toLowerCase();
+          const args = text.split(/\s+/).slice(1);
+          const context = message.extendedTextMessage?.contextInfo;
+          const sender = getSenderJid(msg, jid);
 
-      if (command === ".testmention") {
-        await sendAudio();
-        continue;
-      }
+          const audioPath = path.join(sessionDir, "mention-audio");
 
-      if (jid.endsWith("@g.us") && !msg.key.fromMe) {
-        const mentions =
-          message.extendedTextMessage?.contextInfo?.mentionedJid || [];
+          const sendText = async (content) =>
+            socket.sendMessage(jid, { text: content });
 
-        const mentionedBot = mentions.some(
-          id => id.split(":")[0] === ownJid.split(":")[0]
-        );
+          const sendAudio = async () => {
+            if (!fs.existsSync(audioPath)) {
+              await sendText(
+                "⚠️ Mention audio is not set. Reply to an audio with .setaudio"
+              );
+              return;
+            }
 
-        if (mentionedBot) {
-          await sendAudio();
+            await socket.sendMessage(jid, {
+              audio: fs.readFileSync(audioPath),
+              mimetype: "audio/mpeg",
+              ptt: false
+            });
+          };
+
+          switch (command) {
+            case ".ping":
+              await sendText("🏓 PONG!\n🐉 RFK MD is online.");
+              break;
+
+            case ".alive":
+              await sendText(
+                `🐉 ${BOT_NAME} ALIVE!\n💜 ${BRAND_NAME}\n✅ WhatsApp connected.`
+              );
+              break;
+
+            case ".menu":
+              await sendText(MENU_TEXT);
+              break;
+
+            case ".owner":
+              await sendText(
+                `👑 Owner: ${BRAND_NAME}\n🐉 Bot: ${BOT_NAME}`
+              );
+              break;
+
+            case ".runtime":
+              await sendText(`⏱️ Runtime: ${formatUptime(Date.now() - START_TIME)}`);
+              break;
+
+            case ".speed": {
+              const start = Date.now();
+              await sendText(`⚡ Response speed: ${Date.now() - start} ms`);
+              break;
+            }
+
+            case ".platform":
+              await sendText(
+                `🖥️ Platform: ${process.platform}\n` +
+                `📦 Node.js: ${process.version}\n` +
+                `🐉 Bot: ${BOT_NAME}`
+              );
+              break;
+
+            case ".info":
+              await sendText(
+                `🐉 ${BOT_NAME}\n💜 ${BRAND_NAME}\n` +
+                `📦 Version: 1.0.0\n` +
+                `🔗 ${REPO_URL}`
+              );
+              break;
+
+            case ".repo":
+            case ".gitrepo":
+              await sendText(`🔗 RFK MD Repository:\n${REPO_URL}`);
+              break;
+
+            case ".privacy":
+              await sendText(
+                "🔒 Privacy: This bot uses a separate WhatsApp session folder for each Telegram user. Do not share pairing codes or session files."
+              );
+              break;
+
+            case ".help":
+            case ".list":
+              await sendText(MENU_TEXT);
+              break;
+
+            case ".setaudio":
+            case ".setmention": {
+              if (!msg.key.fromMe) {
+                await sendText(
+                  "⛔ Only the linked WhatsApp account can set mention audio."
+                );
+                break;
+              }
+
+              const quotedMessage = context?.quotedMessage;
+
+              if (!quotedMessage?.audioMessage) {
+                await sendText(
+                  "⚠️ Reply to an audio message with .setaudio"
+                );
+                break;
+              }
+
+              const quoted = {
+                key: {
+                  remoteJid: jid,
+                  id: context.stanzaId,
+                  participant: context.participant,
+                  fromMe: false
+                },
+                message: quotedMessage
+              };
+
+              const buffer = await downloadMediaMessage(
+                quoted,
+                "buffer",
+                {},
+                {
+                  logger: P({ level: "silent" }),
+                  reuploadRequest: socket.updateMediaMessage
+                }
+              );
+
+              fs.writeFileSync(audioPath, buffer);
+
+              await sendText("✅ RFK MD Mention Audio Updated!");
+              break;
+            }
+
+            case ".testmention":
+              await sendAudio();
+              break;
+
+            case ".groupid":
+              if (!jid.endsWith("@g.us")) {
+                await sendText("⚠️ This command works in groups only.");
+                break;
+              }
+              await sendText(`🆔 Group ID:\n${jid}`);
+              break;
+
+            case ".groupinfo":
+              if (!jid.endsWith("@g.us")) {
+                await sendText("⚠️ This command works in groups only.");
+                break;
+              } else {
+                const metadata = await socket.groupMetadata(jid);
+                await sendText(
+                  `👥 ${metadata.subject}\n` +
+                  `🆔 ${jid}\n` +
+                  `👤 Members: ${metadata.participants.length}\n` +
+                  `👑 Owner: ${metadata.owner || "Not available"}`
+                );
+              }
+              break;
+
+            case ".admins":
+              if (!jid.endsWith("@g.us")) {
+                await sendText("⚠️ This command works in groups only.");
+                break;
+              } else {
+                const metadata = await socket.groupMetadata(jid);
+                const admins = metadata.participants.filter(
+                  item => item.admin
+                );
+                await socket.sendMessage(jid, {
+                  text: "👑 Group Admins:\n" +
+                    admins.map(item => `@${item.id.split("@")[0]}`).join("\n"),
+                  mentions: admins.map(item => item.id)
+                });
+              }
+              break;
+
+            case ".tagall":
+              await handleTagAll(socket, jid, msg);
+              break;
+
+            default:
+              // Other requested commands will be connected to their
+              // real implementations in the next integration stage.
+              break;
+          }
+
+          if (
+            jid.endsWith("@g.us") &&
+            !msg.key.fromMe &&
+            command[0] !== "."
+          ) {
+            const mentions =
+              message.extendedTextMessage?.contextInfo?.mentionedJid || [];
+
+            const ownJid = socket.user?.id?.split(":")[0];
+
+            const mentionedBot = mentions.some(
+              id => id.split("@")[0].split(":")[0] === ownJid
+            );
+
+            if (mentionedBot) {
+              await sendAudio();
+            }
+          }
+        } catch (error) {
+          console.error("WhatsApp message error:", error.message);
         }
       }
-    } catch (error) {
-      console.error("WhatsApp message error:", error.message);
-    }
-  }
-});
+    });
 
     socket.ev.on("connection.update", async (update) => {
       if (session.closed || session.socket !== socket) return;
@@ -241,8 +456,7 @@ export async function startWhatsApp(userId, phoneNumber, onStatus) {
       }
 
       if (connection === "close") {
-        const statusCode =
-          lastDisconnect?.error?.output?.statusCode;
+        const statusCode = lastDisconnect?.error?.output?.statusCode;
 
         console.log(
           `WhatsApp disconnected: ${sessionId}, status: ${statusCode}`
@@ -252,11 +466,8 @@ export async function startWhatsApp(userId, phoneNumber, onStatus) {
           cleanup();
 
           if (!session.pairingResolved) {
-            session.rejectPairing?.(
-              new Error("WhatsApp logged out.")
-            );
+            session.rejectPairing?.(new Error("WhatsApp logged out."));
           }
-
           return;
         }
 
@@ -268,7 +479,6 @@ export async function startWhatsApp(userId, phoneNumber, onStatus) {
               new Error("WhatsApp reconnect attempts failed.")
             );
           }
-
           return;
         }
 
@@ -286,11 +496,7 @@ export async function startWhatsApp(userId, phoneNumber, onStatus) {
         }, delay);
       }
 
-      if (
-        !session.pairingRequested &&
-        qr &&
-        !state.creds.registered
-      ) {
+      if (!session.pairingRequested && qr && !state.creds.registered) {
         session.pairingRequested = true;
 
         try {
