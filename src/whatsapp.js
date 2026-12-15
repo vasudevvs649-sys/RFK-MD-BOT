@@ -1,4 +1,3 @@
-
 import * as Baileys from "@whiskeysockets/baileys";
 import P from "pino";
 import fs from "fs";
@@ -271,35 +270,16 @@ async function handleTagAll(socket, jid, msg) {
   });
 }
 
-export async function restoreWhatsAppSessions() {
-  const userIds = await listSavedWhatsAppUserIds();
+/* =========================================
+   WHATSAPP CONNECTION
+========================================= */
 
-  console.log(
-    `🔄 Restoring ${userIds.length} WhatsApp sessions...`
-  );
-
-  for (const userId of userIds) {
-    try {
-      const result = await startWhatsApp(
-        userId,
-        "",
-        undefined,
-        { restoreOnly: true }
-      );
-
-      if (result === "ALREADY_CONNECTED") {
-        console.log(`✅ Session restored: ${userId}`);
-      }
-    } catch (error) {
-      console.error(
-        `❌ Session restore failed for ${userId}:`,
-        error.message
-      );
-    }
-  }
-
-  console.log("✅ WhatsApp session recovery scan completed.");
-}
+export async function startWhatsApp(
+  userId,
+  phoneNumber,
+  onStatus,
+  { restoreOnly = false } = {}
+) {
   const sessionId = String(userId);
   const number = String(phoneNumber || "").replace(/\D/g, "");
 
@@ -309,41 +289,44 @@ export async function restoreWhatsAppSessions() {
 
   const existingSession = sessions.get(sessionId);
 
-if (existingSession) {
-  if (existingSession.closed) {
-    sessions.delete(sessionId);
-  } else {
+  if (existingSession) {
+    if (existingSession.closed) {
+      sessions.delete(sessionId);
+    } else {
+      throw new Error(
+        "Your WhatsApp session is already active. Disconnect it before pairing another number."
+      );
+    }
+  }
+
+  if (startingSessions.has(sessionId)) {
     throw new Error(
-      "Your WhatsApp session is already active. Disconnect it before pairing another number."
+      "A WhatsApp pairing request is already starting. Please wait."
     );
   }
-}
-if (startingSessions.has(sessionId)) {
-  throw new Error("A WhatsApp pairing request is already starting. Please wait.");
-}
 
-startingSessions.add(sessionId);
-  
-const sessionDir = path.join("sessions", sessionId);
+  startingSessions.add(sessionId);
 
-const audioPath = path.join(sessionDir, "mention-audio");
-const audioMetaPath = path.join(sessionDir, "mention-audio.json");
+  const sessionDir = path.join("sessions", sessionId);
+  const audioPath = path.join(sessionDir, "mention-audio");
+  const audioMetaPath = path.join(sessionDir, "mention-audio.json");
 
-let authState;
+  let authState;
 
-try {
-  fs.mkdirSync(sessionDir, { recursive: true });
-  authState = await useMongoAuthState(sessionId);
-} catch (error) {
+  try {
+    fs.mkdirSync(sessionDir, { recursive: true });
+    authState = await useMongoAuthState(sessionId);
+  } catch (error) {
+    startingSessions.delete(sessionId);
+    throw error;
+  }
+
   startingSessions.delete(sessionId);
-  throw error;
-}
 
-startingSessions.delete(sessionId);
+  const { state, saveCreds } = authState;
 
-const { state, saveCreds } = authState;
-if (restoreOnly && !state.creds.registered) {
-  return "NOT_REGISTERED";
+  if (restoreOnly && !state.creds.registered) {
+    return "NOT_REGISTERED";
   }
 
   const session = {
@@ -395,7 +378,6 @@ if (restoreOnly && !state.creds.registered) {
 
           const jid = msg.key.remoteJid;
 
-          // Status messages are not processed by this bot.
           if (jid === "status@broadcast") continue;
 
           const message = unwrapMessage(msg.message);
@@ -469,10 +451,10 @@ if (restoreOnly && !state.creds.registered) {
               break;
 
             case ".menu":
-case ".help":
-case ".list":
-  await sendWhatsAppMenu(socket, jid);
-  break;
+            case ".help":
+            case ".list":
+              await sendWhatsAppMenu(socket, jid);
+              break;
 
             case ".owner":
               await sendText(
@@ -488,9 +470,11 @@ case ".list":
 
             case ".speed": {
               const start = Date.now();
+
               await socket.sendMessage(jid, {
                 text: "⚡ RFK MD Speed Test"
               });
+
               await sendText(
                 `🚀 Response Latency: ${Date.now() - start} ms`
               );
@@ -519,7 +503,7 @@ case ".list":
 
             case ".privacy":
               await sendText(
-                "🔒 Each Telegram user has a separate WhatsApp session folder. Do not share pairing codes or session files."
+                "🔒 Each Telegram user has a separate WhatsApp session. Do not share pairing codes or session files."
               );
               break;
 
@@ -576,6 +560,7 @@ case ".list":
                 const tempMetaPath = `${audioMetaPath}.tmp`;
 
                 fs.writeFileSync(tempPath, buffer);
+
                 fs.writeFileSync(
                   tempMetaPath,
                   JSON.stringify({
@@ -634,6 +619,7 @@ case ".list":
               } catch (error) {
                 await sendText("❌ Unable to fetch group information.");
               }
+
               break;
 
             case ".admins":
@@ -644,6 +630,7 @@ case ".list":
 
               try {
                 const metadata = await socket.groupMetadata(jid);
+
                 const admins = metadata.participants.filter(
                   item =>
                     item.admin === "admin" ||
@@ -664,6 +651,7 @@ case ".list":
               } catch (error) {
                 await sendText("❌ Unable to fetch group admins.");
               }
+
               break;
 
             case ".tagall":
@@ -673,6 +661,7 @@ case ".list":
                 console.error("Tagall error:", error);
                 await sendText("❌ Unable to tag group members.");
               }
+
               break;
 
             case ".joke":
@@ -693,9 +682,11 @@ case ".list":
 
             case ".dice": {
               const result = Math.floor(Math.random() * 6) + 1;
+
               await sendText(
                 `🎲 DICE ROLL\n\nResult: ${result}\n🐉 RFK MD`
               );
+
               break;
             }
 
@@ -706,6 +697,7 @@ case ".list":
               await sendText(
                 `🪙 COIN FLIP\n\nResult: ${result}\n🐉 RFK MD`
               );
+
               break;
             }
 
@@ -732,6 +724,7 @@ case ".list":
                 `📱 Platform: WhatsApp\n` +
                 `🔒 Session Mode: ${session.mode.toUpperCase()}`
               );
+
               break;
 
             case ".setprefix": {
@@ -756,6 +749,7 @@ case ".list":
               await sendText(
                 `✅ Prefix updated!\n\nNew prefix: ${newPrefix}\nExample: ${newPrefix}ping`
               );
+
               break;
             }
 
@@ -779,6 +773,7 @@ case ".list":
               await sendText(
                 `✅ Bot mode updated!\n\nMode: ${mode.toUpperCase()}`
               );
+
               break;
             }
 
@@ -786,8 +781,6 @@ case ".list":
               break;
           }
 
-          // Mention audio is sent only for group messages,
-          // and not for commands or messages sent by the bot itself.
           if (
             jid.endsWith("@g.us") &&
             !msg.key.fromMe &&
@@ -823,6 +816,7 @@ case ".list":
 
       if (connection === "open") {
         session.retries = 0;
+
         console.log(`WhatsApp connected: ${sessionId}`);
 
         if (typeof onStatus === "function") {
@@ -847,10 +841,12 @@ case ".list":
 
           if (!session.pairingResolved) {
             session.pairingResolved = true;
+
             session.rejectPairing?.(
               new Error("WhatsApp logged out.")
             );
           }
+
           return;
         }
 
@@ -859,10 +855,12 @@ case ".list":
 
           if (!session.pairingResolved) {
             session.pairingResolved = true;
+
             session.rejectPairing?.(
               new Error("WhatsApp reconnect attempts failed.")
             );
           }
+
           return;
         }
 
@@ -917,12 +915,12 @@ case ".list":
       if (!session.pairingResolved) {
         session.pairingResolved = true;
         cleanup();
+
         reject(new Error("Pairing code request timed out."));
       }
     }, 60000);
   });
 
-  
   try {
     connect();
   } catch (error) {
@@ -935,4 +933,38 @@ case ".list":
   }
 
   return pairingPromise;
+}
+
+/* =========================================
+   RESTORE SAVED WHATSAPP SESSIONS
+========================================= */
+
+export async function restoreWhatsAppSessions() {
+  const userIds = await listSavedWhatsAppUserIds();
+
+  console.log(
+    `🔄 Restoring ${userIds.length} WhatsApp sessions...`
+  );
+
+  for (const userId of userIds) {
+    try {
+      const result = await startWhatsApp(
+        userId,
+        "",
+        undefined,
+        { restoreOnly: true }
+      );
+
+      if (result === "ALREADY_CONNECTED") {
+        console.log(`✅ Session restored: ${userId}`);
+      }
+    } catch (error) {
+      console.error(
+        `❌ Session restore failed for ${userId}:`,
+        error.message
+      );
+    }
+  }
+
+  console.log("✅ WhatsApp session recovery scan completed.");
 }
