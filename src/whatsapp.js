@@ -3,6 +3,7 @@ import * as Baileys from "@whiskeysockets/baileys";
 import P from "pino";
 import fs from "fs";
 import path from "path";
+import { sendWhatsAppMenu } from "./menu.js";
 
 const makeWASocket =
   Baileys.default?.default ??
@@ -410,10 +411,10 @@ export async function startWhatsApp(userId, phoneNumber, onStatus) {
               break;
 
             case ".menu":
-            case ".help":
-            case ".list":
-              await sendText(MENU_TEXT);
-              break;
+case ".help":
+case ".list":
+  await sendWhatsAppMenu(socket, jid);
+  break;
 
             case ".owner":
               await sendText(
