@@ -57,7 +57,7 @@ export const MENU_TEXT = `
 │ 👑 GROUP    │ 🔥 OWNER    │
 ├─────────────┼─────────────┤
 │ .groupid    │ .settings   │
-│ .groupinfo  │ .restart    │
+│ .groupinfo  │             │
 │ .admins     │ .setprefix  │
 │ .tagall     │ .setmode    │
 └─────────────┴─────────────┘
@@ -404,37 +404,56 @@ case ".speed": {
               await sendText(`🆔 Group ID:\n${jid}`);
               break;
 
-            case ".groupinfo":
-              if (!jid.endsWith("@g.us")) {
-                await sendText("⚠️ This command works in groups only.");
-                break;
-              } else {
-                const metadata = await socket.groupMetadata(jid);
-                await sendText(
-                  `👥 ${metadata.subject}\n` +
-                  `🆔 ${jid}\n` +
-                  `👤 Members: ${metadata.participants.length}\n` +
-                  `👑 Owner: ${metadata.owner || "Not available"}`
-                );
-              }
-              break;
+            
+case ".groupinfo":
+  if (!jid.endsWith("@g.us")) {
+    await sendText("⚠️ This command works in groups only.");
+    break;
+  }
+
+  try {
+    const metadata = await socket.groupMetadata(jid);
+
+    await sendText(
+      `👥 GROUP INFO\n\n` +
+      `📛 Name: ${metadata.subject}\n` +
+      `🆔 ID: ${jid}\n` +
+      `👤 Members: ${metadata.participants.length}\n` +
+      `👑 Owner: ${metadata.owner || "Not available"}`
+    );
+  } catch (error) {
+    await sendText("❌ Unable to fetch group information.");
+  }
+  break;
+
 
             case ".admins":
-              if (!jid.endsWith("@g.us")) {
-                await sendText("⚠️ This command works in groups only.");
-                break;
-              } else {
-                const metadata = await socket.groupMetadata(jid);
-                const admins = metadata.participants.filter(
-                  item => item.admin
-                );
-                await socket.sendMessage(jid, {
-                  text: "👑 Group Admins:\n" +
-                    admins.map(item => `@${item.id.split("@")[0]}`).join("\n"),
-                  mentions: admins.map(item => item.id)
-                });
-              }
-              break;
+  if (!jid.endsWith("@g.us")) {
+    await sendText("⚠️ This command works in groups only.");
+    break;
+  }
+
+  try {
+    const metadata = await socket.groupMetadata(jid);
+
+    const admins = metadata.participants.filter(
+      item => item.admin === "admin" || item.admin === "superadmin"
+    );
+
+    if (admins.length === 0) {
+      await sendText("⚠️ No group admins found.");
+      break;
+    }
+
+    await socket.sendMessage(jid, {
+      text: "👑 GROUP ADMINS\n\n" +
+        admins.map(item => `@${item.id.split("@")[0]}`).join("\n"),
+      mentions: admins.map(item => item.id)
+    });
+  } catch (error) {
+    await sendText("❌ Unable to fetch group admins.");
+  }
+  break;
               
 case ".joke":
   await sendText(
@@ -443,9 +462,33 @@ case ".joke":
     "💻 Programmer: That's the mystery!"
   );
   break;
-            case ".tagall":
-              await handleTagAll(socket, jid, msg);
-              break;
+            case ".admins":
+  if (!jid.endsWith("@g.us")) {
+    await sendText("⚠️ This command works in groups only.");
+    break;
+  }
+
+  try {
+    const metadata = await socket.groupMetadata(jid);
+
+    const admins = metadata.participants.filter(
+      item => item.admin === "admin" || item.admin === "superadmin"
+    );
+
+    if (admins.length === 0) {
+      await sendText("⚠️ No group admins found.");
+      break;
+    }
+
+    await socket.sendMessage(jid, {
+      text: "👑 GROUP ADMINS\n\n" +
+        admins.map(item => `@${item.id.split("@")[0]}`).join("\n"),
+      mentions: admins.map(item => item.id)
+    });
+  } catch (error) {
+    await sendText("❌ Unable to fetch group admins.");
+  }
+  break;
               
 case ".joke":
   await sendText(
@@ -500,7 +543,7 @@ case ".settings":
     "💜 Brand: CYBER GHOST MD\n" +
     "🔊 Mention Audio: Available\n" +
     "📱 Platform: WhatsApp\n" +
-    "🔒 Session: Private"
+    `🔒 Session Mode: ${session.mode.toUpperCase()}`
   );
   break;
 
