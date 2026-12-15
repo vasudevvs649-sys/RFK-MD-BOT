@@ -275,9 +275,17 @@ export async function startWhatsApp(userId, phoneNumber, onStatus) {
     throw new Error("Invalid phone number.");
   }
 
-  if (sessions.has(sessionId)) {
-    throw new Error("A WhatsApp session is already running.");
+  const existingSession = sessions.get(sessionId);
+
+if (existingSession) {
+  if (existingSession.closed) {
+    sessions.delete(sessionId);
+  } else {
+    throw new Error(
+      "Your WhatsApp session is already active. Disconnect it before pairing another number."
+    );
   }
+}
 
   const sessionDir = path.join("sessions", sessionId);
   fs.mkdirSync(sessionDir, { recursive: true });
