@@ -3,7 +3,6 @@ import * as Baileys from "@whiskeysockets/baileys";
 import P from "pino";
 import fs from "fs";
 import path from "path";
-import os from "os";
 
 const makeWASocket =
   Baileys.default?.default ??
