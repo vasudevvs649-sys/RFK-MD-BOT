@@ -268,6 +268,14 @@ const args = isCommand
             });
           };
 
+       if (
+        session.mode === "private" &&
+       !msg.key.fromMe &&
+       command !== ""
+     ) {
+      continue;
+}
+
           switch (command) {
             case ".ping":
               await sendText("🏓 PONG!\n🐉 RFK MD is online.");
