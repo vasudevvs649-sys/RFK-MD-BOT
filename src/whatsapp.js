@@ -4,6 +4,7 @@ import P from "pino";
 import fs from "fs";
 import path from "path";
 import { sendWhatsAppMenu } from "./menu.js";
+import { useMongoAuthState } from "./mongo-auth.js";
 
 const makeWASocket =
   Baileys.default?.default ??
@@ -302,7 +303,7 @@ let authState;
 
 try {
   fs.mkdirSync(sessionDir, { recursive: true });
-  authState = await useMultiFileAuthState(sessionDir);
+  authState = await useMongoAuthState(sessionId);
 } catch (error) {
   startingSessions.delete(sessionId);
   throw error;
