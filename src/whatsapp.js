@@ -33,41 +33,45 @@ const REPO_URL = "https://github.com/vasudevvs649-sys/RFK-MD-BOT";
 const START_TIME = Date.now();
 
 export const MENU_TEXT = `
-╔══════════════════════════╗
-       🐉 RFK MD BOT
-   💜 CYBER GHOST MD 💜
-╚══════════════════════════╝
+╭━━━〔 🐉 RFK MD BOT 〕━━━╮
+┃
+┃  👑 CYBER GHOST MD
+┃  ⚡ STATUS: ONLINE
+┃  🤖 MODE: PUBLIC
+┃  ⏱️ UPTIME: 00:00:00
+┃
+╰━━━━━━━━━━━━━━━━━━━━╯
 
-          ⚡ MAIN MENU ⚡
+╭━━〔 ⚙️ GENERAL 〕━━╮
+┃ .ping   .alive
+┃ .runtime .speed
+┃ .owner  .info
+╰━━━━━━━━━━━━━━━━━━╯
 
-┌─────────────┬─────────────┐
-│ ⚙️ GENERAL  │ 🔊 AUDIO    │
-├─────────────┼─────────────┤
-│ .ping       │ .setaudio   │
-│ .alive      │ .setmention │
-│ .runtime    │ .testmention│
-│ .speed      │             │
-│ .menu       │             │
-│ .owner      │             │
-├─────────────┼─────────────┤
-│ 🛠️ UTILITY  │ 🎮 FUN      │
-├─────────────┼─────────────┤
-│ .info       │ .joke       │
-│ .repo       │ .quote      │
-│ .privacy    │ .meme       │
-│ .platform   │ .dice       │
-│ .help       │ .flip       │
-├─────────────┼─────────────┤
-│ 👑 GROUP    │ 🔥 OWNER    │
-├─────────────┼─────────────┤
-│ .groupid    │ .settings   │
-│ .groupinfo  │             │
-│ .admins     │ .setprefix  │
-│ .tagall     │ .setmode    │
-└─────────────┴─────────────┘
+╭━━〔 🎵 AUDIO 〕━━╮
+┃ .setaudio
+┃ .setmention
+┃ .testmention
+╰━━━━━━━━━━━━━━━━╯
 
-💜 POWERED BY CYBER GHOST MD
-          ⚡ RFK MD ⚡
+╭━━〔 👥 GROUP 〕━━╮
+┃ .groupid .groupinfo
+┃ .admins  .tagall
+╰━━━━━━━━━━━━━━━━━╯
+
+╭━━〔 🎮 FUN 〕━━╮
+┃ .joke  .quote
+┃ .meme  .dice
+┃ .flip
+╰━━━━━━━━━━━━━━╯
+
+╭━━〔 👑 OWNER 〕━━╮
+┃ .settings
+┃ .setprefix
+┃ .setmode
+╰━━━━━━━━━━━━━━━━╯
+
+       POWERED BY CYBER GHOST 👻
 `;
 
 export const MENU_CATEGORIES = {
