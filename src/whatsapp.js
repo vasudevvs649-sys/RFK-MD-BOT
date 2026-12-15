@@ -232,9 +232,19 @@ export async function startWhatsApp(userId, phoneNumber, onStatus) {
 
           const jid = msg.key.remoteJid;
           const message = msg.message;
-          const text = getMessageText(message).trim();
-          const command = text.split(/\s+/)[0].toLowerCase();
-          const args = text.split(/\s+/).slice(1);
+          
+const text = getMessageText(message).trim();
+const prefix = userPrefixes.get(sessionId) || ".";
+const isCommand = text.startsWith(prefix);
+
+const command = isCommand
+  ? text.split(/\s+/)[0].toLowerCase()
+  : "";
+
+const args = isCommand
+  ? text.split(/\s+/).slice(1)
+  : [];
+
           const context = message.extendedTextMessage?.contextInfo;
           const sender = getSenderJid(msg, jid);
 
