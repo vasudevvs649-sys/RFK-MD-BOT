@@ -1,4 +1,3 @@
-
 import * as Baileys from "@whiskeysockets/baileys";
 import P from "pino";
 import fs from "fs";
@@ -43,6 +42,14 @@ const BOT_NAME = "RFK MD";
 const BRAND_NAME = "CYBER GHOST MD";
 const REPO_URL = "https://github.com/vasudevvs649-sys/RFK-MD-BOT";
 const START_TIME = Date.now();
+
+const WELCOME_MESSAGE = `💎 RFK MD – DEVELOPED BY CYBER GHOST MD👻
+
+✅ നിങ്ങളുടെ WhatsApp കണക്ഷൻ വിജയകരമായി പൂർത്തിയായി!
+
+💜 CYBER GHOST MD ഉപയോഗിക്കുന്നതിന് നന്ദി.
+
+നിങ്ങളുടെ ബോട്ട് സേവനം ഇപ്പോൾ സജ്ജമാണ്. സന്തോഷത്തോടെ ഉപയോഗിക്കൂ!`;
 
 export const MENU_TEXT = `
 ╭━━━〔 🐉 RFK MD BOT 〕━━━╮
@@ -451,7 +458,11 @@ export async function startWhatsApp(
     pairingResolved: false,
     resolvePairing: null,
     rejectPairing: null,
-    timeout: null
+    timeout: null,
+
+    // പുതിയ pairing ആണെങ്കിൽ മാത്രം welcome message അയക്കും
+    isNewPairing: !restoreOnly && !state.creds.registered,
+    welcomeSent: false
   };
 
   sessions.set(sessionId, session);
@@ -925,6 +936,25 @@ export async function startWhatsApp(
         session.retries = 0;
 
         console.log(`WhatsApp connected: ${sessionId}`);
+
+        // പുതിയ pairing വിജയിച്ചാൽ മാത്രം സ്വന്തം WhatsApp DM-ൽ welcome അയക്കുക
+        if (
+          session.isNewPairing &&
+          !session.welcomeSent &&
+          socket.user?.id
+        ) {
+          session.welcomeSent = true;
+
+          try {
+            await socket.sendMessage(socket.user.id, {
+              text: WELCOME_MESSAGE
+            });
+
+            console.log(`Welcome message sent: ${sessionId}`);
+          } catch (error) {
+            console.error("Welcome message failed:", error.message);
+          }
+        }
 
         if (typeof onStatus === "function") {
           try {
