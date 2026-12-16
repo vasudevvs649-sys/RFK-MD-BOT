@@ -1,59 +1,70 @@
 
 import { config } from "./config.js";
 
-export function getMenuCaption(platform = "MULTI PLATFORM") {
+export function getMenuCaption(platform = "WHATSAPP") {
   return `
-╭━━━〔 🐉 RFK MD BOT 〕━━━╮
-┃
-┃ 👑 CYBER GHOST MD
-┃ ⚡ STATUS: ONLINE
-┃ 🌐 PLATFORM: ${platform}
-┃
+╭━━━━━━━━━━━━━━━━━━━━╮
+       🐉 RFK MD BOT
+      CYBER GHOST MD
 ╰━━━━━━━━━━━━━━━━━━━━╯
 
-╭━━〔 ⚙️ GENERAL 〕━━╮
-┃ .ping
-┃ .alive
-┃ .runtime
-┃ .speed
-╰━━━━━━━━━━━━━━━━━━╯
+  ◈ STATUS     : ONLINE
+  ◈ PLATFORM   : ${platform}
+  ◈ PREFIX     : .
 
-╭━━〔 🎵 AUDIO 〕━━╮
-┃ .setaudio
-┃ .setmention
-┃ .testmention
-╰━━━━━━━━━━━━━━━━╯
+━━━━━━━━━━━━━━━━━━━━━━
 
-╭━━〔 🛠️ UTILITY 〕━━╮
-┃ .info
-┃ .repo
-┃ .privacy
-┃ .platform
-┃ .help
-╰━━━━━━━━━━━━━━━━━━╯
+  01. .ping
+  ──────────────────
+  02. .alive
+  ──────────────────
+  03. .runtime
+  ──────────────────
+  04. .speed
+  ──────────────────
+  05. .owner
+  ──────────────────
+  06. .info
+  ──────────────────
+  07. .setaudio
+  ──────────────────
+  08. .setmention
+  ──────────────────
+  09. .testmention
+  ──────────────────
+  10. .groupid
+  ──────────────────
+  11. .groupinfo
+  ──────────────────
+  12. .admins
+  ──────────────────
+  13. .tagall
+  ──────────────────
+  14. .joke
+  ──────────────────
+  15. .quote
+  ──────────────────
+  16. .meme
+  ──────────────────
+  17. .dice
+  ──────────────────
+  18. .flip
+  ──────────────────
+  19. .repo
+  ──────────────────
+  20. .privacy
+  ──────────────────
+  21. .platform
+  ──────────────────
+  22. .settings
+  ──────────────────
+  23. .setprefix
+  ──────────────────
+  24. .setmode
+  ──────────────────
 
-╭━━〔 👥 GROUP 〕━━╮
-┃ .groupid
-┃ .groupinfo
-┃ .admins
-┃ .tagall
-╰━━━━━━━━━━━━━━━━╯
-
-╭━━〔 🎮 FUN 〕━━╮
-┃ .joke
-┃ .quote
-┃ .meme
-┃ .dice
-┃ .flip
-╰━━━━━━━━━━━━━━━━╯
-
-╭━━〔 👑 OWNER 〕━━╮
-┃ .settings
-┃ .setprefix
-┃ .setmode
-╰━━━━━━━━━━━━━━━━╯
-
-💜 POWERED BY CYBER GHOST MD
+  POWERED BY CYBER GHOST MD
+  🐉 RFK MD MULTI DEVICE BOT
 `;
 }
 
