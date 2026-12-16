@@ -9,7 +9,12 @@ import {
   listSavedWhatsAppUserIds,
   deleteMongoAuthState
 } from "./mongo-auth.js";
+import sharp from "sharp";
+import ffmpegPath from "ffmpeg-static";
+import { execFile } from "child_process";
+import { promisify } from "util";
 
+const execFileAsync = promisify(execFile);
 const makeWASocket =
   Baileys.default?.default ??
   Baileys.default ??
@@ -194,7 +199,107 @@ function normalizeJid(jid) {
   if (!jid) return "";
   return String(jid).split("@")[0].split(":")[0];
 }
+async function createMentionVideo(audioPath, sessionDir) {
+  if (!ffmpegPath) {
+    throw new Error("FFmpeg is unavailable.");
+  }
 
+  const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const imagePath = path.join(sessionDir, `mention-${id}.png`);
+  const videoPath = path.join(sessionDir, `mention-${id}.mp4`);
+
+  const svg = `
+  <svg width="720" height="1280" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#090018"/>
+        <stop offset="50%" stop-color="#260052"/>
+        <stop offset="100%" stop-color="#05000d"/>
+      </linearGradient>
+      <linearGradient id="purple" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#a855f7"/>
+        <stop offset="100%" stop-color="#ec4899"/>
+      </linearGradient>
+    </defs>
+
+    <rect width="720" height="1280" fill="url(#bg)"/>
+    <rect x="35" y="35" width="650" height="1210"
+      rx="35" fill="none" stroke="#a855f7" stroke-width="3"/>
+
+    <circle cx="360" cy="330" r="170"
+      fill="none" stroke="#a855f7" stroke-width="3"/>
+    <circle cx="360" cy="330" r="140"
+      fill="#17002e" stroke="#ec4899" stroke-width="2"/>
+
+    <text x="360" y="300" text-anchor="middle"
+      fill="#ffffff" font-size="45">🐉</text>
+    <text x="360" y="375" text-anchor="middle"
+      fill="#d8b4fe" font-size="30" font-weight="bold">
+      CYBER GHOST MD
+    </text>
+
+    <text x="360" y="620" text-anchor="middle"
+      fill="#ffffff" font-size="43" font-weight="bold">
+      MENTION DETECTED
+    </text>
+
+    <text x="360" y="690" text-anchor="middle"
+      fill="#d8b4fe" font-size="27">
+      YOUR SPECIAL AUDIO
+    </text>
+
+    <rect x="100" y="770" width="520" height="5"
+      rx="3" fill="url(#purple)"/>
+
+    <g fill="#c084fc">
+      ${Array.from({ length: 35 }, (_, i) => {
+        const h = 25 + ((i * 37) % 100);
+        return `<rect x="${125 + i * 13}" y="${900 - h / 2}"
+          width="6" height="${h}" rx="3"/>`;
+      }).join("")}
+    </g>
+
+    <text x="360" y="1080" text-anchor="middle"
+      fill="#ffffff" font-size="34" font-weight="bold">
+      RFK MD BOT
+    </text>
+    <text x="360" y="1140" text-anchor="middle"
+      fill="#c084fc" font-size="24">
+      POWERED BY CYBER GHOST
+    </text>
+  </svg>`;
+
+  try {
+    await sharp(Buffer.from(svg))
+      .png()
+      .toFile(imagePath);
+
+    await execFileAsync(ffmpegPath, [
+      "-y",
+      "-loop", "1",
+      "-i", imagePath,
+      "-i", audioPath,
+      "-c:v", "libx264",
+      "-preset", "ultrafast",
+      "-tune", "stillimage",
+      "-pix_fmt", "yuv420p",
+      "-c:a", "aac",
+      "-b:a", "128k",
+      "-shortest",
+      "-movflags", "+faststart",
+      "-threads", "1",
+      videoPath
+    ]);
+
+    return fs.readFileSync(videoPath);
+  } finally {
+    for (const file of [imagePath, videoPath]) {
+      try {
+        fs.unlinkSync(file);
+      } catch {}
+    }
+  }
+    }
 function formatUptime(ms) {
   const seconds = Math.floor(ms / 1000);
   const days = Math.floor(seconds / 86400);
@@ -402,11 +507,31 @@ export async function startWhatsApp(
           const sendText = async content =>
             socket.sendMessage(jid, { text: content });
 
-          const sendAudio = async () => {
-            if (!fs.existsSync(audioPath)) {
-              await sendText(
-                "⚠️ Mention audio is not set. Reply to an audio with .setaudio"
-              );
+          const sendMentionVideo = async () => {
+  if (!fs.existsSync(audioPath)) {
+    await sendText(
+      "⚠️ Mention audio is not set. Reply to an audio with .setaudio"
+    );
+    return;
+  }
+
+  try {
+    const videoBuffer = await createMentionVideo(
+      audioPath,
+      sessionDir
+    );
+
+    await socket.sendMessage(jid, {
+      video: videoBuffer,
+      mimetype: "video/mp4",
+      caption: "🐉 RFK MD | 💜 CYBER GHOST MD"
+    });
+  } catch (error) {
+    console.error("Mention video error:", error);
+
+    await sendText("❌ Could not create the mention video.");
+  }
+};
               return;
             }
 
@@ -590,8 +715,8 @@ export async function startWhatsApp(
             }
 
             case ".testmention":
-              await sendAudio();
-              break;
+  await sendMentionVideo();
+  break;
 
             case ".groupid":
               if (!jid.endsWith("@g.us")) {
@@ -802,7 +927,8 @@ export async function startWhatsApp(
             );
 
             if (mentionedBot) {
-              await sendAudio();
+  await sendMentionVideo();
+            }
             }
           }
         } catch (error) {
