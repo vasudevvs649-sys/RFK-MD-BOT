@@ -15,6 +15,7 @@ import { execFile } from "child_process";
 import { promisify } from "util";
 
 const execFileAsync = promisify(execFile);
+
 const makeWASocket =
   Baileys.default?.default ??
   Baileys.default ??
@@ -49,7 +50,6 @@ export const MENU_TEXT = `
 ┃  👑 CYBER GHOST MD
 ┃  ⚡ STATUS: ONLINE
 ┃  🤖 MODE: PUBLIC
-┃  ⏱️ UPTIME: 00:00:00
 ┃
 ╰━━━━━━━━━━━━━━━━━━━━╯
 
@@ -199,6 +199,11 @@ function normalizeJid(jid) {
   if (!jid) return "";
   return String(jid).split("@")[0].split(":")[0];
 }
+
+/* =========================================
+   CREATE MENTION VIDEO
+========================================= */
+
 async function createMentionVideo(audioPath, sessionDir) {
   if (!ffmpegPath) {
     throw new Error("FFmpeg is unavailable.");
@@ -299,7 +304,8 @@ async function createMentionVideo(audioPath, sessionDir) {
       } catch {}
     }
   }
-    }
+}
+
 function formatUptime(ms) {
   const seconds = Math.floor(ms / 1000);
   const days = Math.floor(seconds / 86400);
@@ -508,54 +514,28 @@ export async function startWhatsApp(
             socket.sendMessage(jid, { text: content });
 
           const sendMentionVideo = async () => {
-  if (!fs.existsSync(audioPath)) {
-    await sendText(
-      "⚠️ Mention audio is not set. Reply to an audio with .setaudio"
-    );
-    return;
-  }
-
-  try {
-    const videoBuffer = await createMentionVideo(
-      audioPath,
-      sessionDir
-    );
-
-    await socket.sendMessage(jid, {
-      video: videoBuffer,
-      mimetype: "video/mp4",
-      caption: "🐉 RFK MD | 💜 CYBER GHOST MD"
-    });
-  } catch (error) {
-    console.error("Mention video error:", error);
-
-    await sendText("❌ Could not create the mention video.");
-  }
-};
+            if (!fs.existsSync(audioPath)) {
+              await sendText(
+                "⚠️ Mention audio is not set. Reply to an audio with .setaudio"
+              );
               return;
             }
 
-            let mimetype = "audio/mpeg";
+            try {
+              const videoBuffer = await createMentionVideo(
+                audioPath,
+                sessionDir
+              );
 
-            if (fs.existsSync(audioMetaPath)) {
-              try {
-                const metadata = JSON.parse(
-                  fs.readFileSync(audioMetaPath, "utf8")
-                );
-
-                if (metadata.mimetype) {
-                  mimetype = metadata.mimetype;
-                }
-              } catch (error) {
-                console.error("Audio metadata read error:", error.message);
-              }
+              await socket.sendMessage(jid, {
+                video: videoBuffer,
+                mimetype: "video/mp4",
+                caption: "🐉 RFK MD | 💜 CYBER GHOST MD"
+              });
+            } catch (error) {
+              console.error("Mention video error:", error);
+              await sendText("❌ Could not create the mention video.");
             }
-
-            await socket.sendMessage(jid, {
-              audio: fs.readFileSync(audioPath),
-              mimetype,
-              ptt: false
-            });
           };
 
           if (
@@ -715,8 +695,8 @@ export async function startWhatsApp(
             }
 
             case ".testmention":
-  await sendMentionVideo();
-  break;
+              await sendMentionVideo();
+              break;
 
             case ".groupid":
               if (!jid.endsWith("@g.us")) {
@@ -927,8 +907,7 @@ export async function startWhatsApp(
             );
 
             if (mentionedBot) {
-  await sendMentionVideo();
-            }
+              await sendMentionVideo();
             }
           }
         } catch (error) {
