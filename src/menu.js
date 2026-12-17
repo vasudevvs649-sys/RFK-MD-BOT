@@ -64,7 +64,7 @@ export function getMenuCaption(platform = "WHATSAPP") {
   ──────────────────
 
   POWERED BY CYBER GHOST MD
-  🐉 RFK MD MULTI DEVICE BOT
+  🐉 MULTI DEVICE BOT
 `;
 }
 
