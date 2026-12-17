@@ -64,6 +64,7 @@ export const MENU_TEXT = `
 ┃ .ping   .alive
 ┃ .runtime .speed
 ┃ .owner  .info
+┃ .vv  .viewonce
 ╰━━━━━━━━━━━━━━━━━━╯
 
 ╭━━〔 🎵 AUDIO 〕━━╮
