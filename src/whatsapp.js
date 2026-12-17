@@ -633,6 +633,74 @@ export async function startWhatsApp(
                 );
                 break;
               }
+              
+case ".vv":
+case ".viewonce": {
+  const quotedMessage = context?.quotedMessage;
+  const quotedRoot = unwrapMessage(quotedMessage);
+  const imageMessage = quotedRoot?.imageMessage;
+
+  if (!imageMessage || !context?.stanzaId) {
+    await sendText(
+      "⚠️ Reply to an image with .vv\n\n💜 CYBER GHOST MD"
+    );
+    break;
+  }
+
+  try {
+    const quotedKey = {
+      remoteJid: jid,
+      id: context.stanzaId,
+      fromMe: Boolean(
+        context.participant &&
+        normalizeJid(context.participant) ===
+        normalizeJid(socket.user?.id)
+      )
+    };
+
+    if (context.participant) {
+      quotedKey.participant = context.participant;
+    }
+
+    const quoted = {
+      key: quotedKey,
+      message: quotedMessage
+    };
+
+    const buffer = await downloadMediaMessage(
+      quoted,
+      "buffer",
+      {},
+      {
+        logger: P({ level: "silent" }),
+        reuploadRequest: socket.updateMediaMessage
+      }
+    );
+
+    if (!buffer || !buffer.length) {
+      throw new Error("Image download failed.");
+    }
+
+    await socket.sendMessage(jid, {
+      image: buffer,
+      mimetype: imageMessage.mimetype || "image/jpeg",
+      caption: "💜 CYBER GHOST MD 👻",
+      viewOnce: true
+    });
+
+    console.log("View Once image sent.");
+
+  } catch (error) {
+    console.error("View Once error:", error);
+
+    await sendText(
+      "❌ Could not send View Once image.\nPlease try again."
+    );
+  }
+
+  break;
+}
+
 
               const quotedMessage = context?.quotedMessage;
               const audioMessage = quotedMessage?.audioMessage;
